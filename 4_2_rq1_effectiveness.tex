@@ -9,8 +9,7 @@ Each row reports one setting, with stage-execution and pacing-activation percent
 \myparagraph{Deadline Safety}
 Our controller completed all 280 runs without Capture Timeout, whereas Baseline completed only 55 of 280 runs.
 In particular, Baseline timed out in 14 of the 16 settings starting below the thermal guard's level-4 cutoff.
-In contrast, our controller avoided these timeouts.
-Watchdog fallback occurred during \(M\) in only 2 of the 280 runs (0.7\%), one each at starting overheat levels~4 and~6 on the S26 Ultra under 24MP \textcolor{red}{CPU stress}.
+These results show that runtime control can enable MFC under parallel capture while meeting Capture Timeout deadlines across all evaluated settings.
 
 \myparagraph{Stage Execution}
 Over all 30 captures, stage execution generally decreased as the starting overheat level increased for each device and capture condition.

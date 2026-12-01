@@ -1,27 +1,21 @@
-\subsection{RQ4: Pacing under Queue Pressure}
+\subsection{RQ4: Pacing Selectivity}
 \label{sec:rq4}
 
-\input{tables/tab_rq4_pacing_sizing.tex}
+\input{figures/fig_rq4_pacing_activation.tex}
 
-To examine how queue pressure and deadline margins affect pacing, we analyzed pacing decisions recorded under \emph{Full} in the production-default 12MP normal condition on both devices.
-Table~\ref{tab:rq4_pacing_sizing} groups these decisions by percentages of the Capture Timeout budget: Panel~(a) by the backlog \(B_i\) measured from the completed trace, and Panel~(b) by slack, the deadline margin at draft sequence completion.
-The Activation column reports the percentage of decisions on which pacing activated.
-For these decisions, the Delay columns report the median applied delay in milliseconds and the median ratio of delay to backlog as a percentage.
+To examine how selectively pacing intervenes under deadline pressure, we analyzed pacing decisions recorded under \emph{Full} on both devices with the production-default 12MP configuration under \textcolor{red}{normal conditions}, pooling all starting overheat levels.
+As a measure of deadline pressure, we used the remaining timeout budget at draft completion, which indicates how close a capture came to Capture Timeout.
+Because this budget is measured after draft processing, it reflects the queueing and processing that each capture experienced under \emph{Full}, including optional-stage skips by admission, rather than the budget available at the pacing decision.
+Figure~\ref{fig:rq4_slack_activation} groups the decisions into 5-percentage-point intervals of this budget from 0\% to 50\%, showing the percentages of paced and unpaced decisions as bars and the median delay of paced decisions as a line.
 
-\myparagraph{Backlog Response}
-Table~\ref{tab:rq4_pacing_sizing} shows that pacing activated more often as measured backlog increased, while its median delay relative to backlog decreased.
-Activation increased from 0\% in the \(<10\%\) backlog group to 83.4\% in the \(\geq 50\%\) group.
-Between the 10--30\% and \(\geq 50\%\) backlog groups, the median applied delay and the median ratio of delay to backlog decreased from 419 to 348~ms and from 29.1\% to 8.3\%, respectively.
-Pacing determines the delay from the excess of projected draft workload over the remaining queue-level budget (Section~\ref{sec:pacing}).
-Admission skips reduce the workload included in subsequent projections and can therefore shorten pacing delays even when measured backlog is high.
+Figure~\ref{fig:rq4_slack_activation} shows that pacing activated on most decisions in groups with small remaining budgets but on few decisions in groups with large ones.
+In the 0--5\% group, pacing activated on 100.0\% of decisions on the S26 Ultra and 94.3\% on the S26, whereas it activated on only 5.7\% and 0.0\%, respectively, in the 45--50\% group.
+Paced decisions formed the majority in every group below 25\% on each device.
+Although these groups contained only 35.0\% of all decisions, they accounted for 83.6\% of the total pacing delay.
+Beyond the displayed range, pacing never activated on either device.
+These results indicate that pacing intervenes selectively under deadline pressure.
 
-\myparagraph{Selective Pacing}
-High measured backlog alone was not sufficient to trigger pacing.
-In the \(\geq 50\%\) backlog group, 83.4\% of decisions (574 of 688) were paced, leaving 114 unpaced.
-Of these 114, 58 had no projected excess over the queue-level budget used by pacing and occurred predominantly at lower overheat levels.
-For the other 56, an earlier admission skip had reduced the projected draft work to within this budget.
-
-Pacing was more frequent among captures with less slack at draft completion, reaching 95.7\% in the \(<5\%\) slack group.
-For the six unpaced captures in this group, predicted backlog underestimated measured backlog at the pacing decision.
-However, later admission skips reduced draft work, and all six captures completed within budget.
-These results indicate that pacing activates selectively, concentrating its delays on captures with high queue pressure and small deadline margins.
+On the S26, six decisions were unpaced in the 0--5\% group.
+In these cases, the backlog forecast at the pacing decision underestimated the queued draft work.
+Such underestimation can arise when draft processing slows after the decision, for example due to thermal throttling, leaving less timeout budget for the remaining draft sequence.
+Admission then skipped optional stages to fit the remaining draft work within this smaller budget, and all six captures completed before their deadlines.
