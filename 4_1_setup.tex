@@ -14,9 +14,9 @@ To ensure a fair comparison, all control configurations use the same production-
 Optional-stage skipping and pacing delays therefore reflect controller policy.
 
 \myparagraph{Capture Conditions}
-On each device, we evaluated two capture conditions: the production-default 12MP configuration under \textcolor{red}{normal conditions} and a 24MP configuration under \textcolor{red}{CPU stress}.
-These are the low- and high-load endpoints of the four collected \textcolor{red}{combinations of resolution and CPU load condition}.
-\textcolor{red}{For the CPU stress condition, we ran} AnTuTu Benchmark~11.1.4 concurrently with capture.
+On each device, we evaluated two capture conditions: the production-default 12MP configuration under normal conditions and a 24MP configuration under CPU stress.
+These are the low- and high-load endpoints of the four collected combinations of resolution and CPU load condition.
+For the CPU stress condition, we ran AnTuTu Benchmark~11.1.4 concurrently with capture.
 Note that 24MP denotes the requested capture resolution, because the capture pipeline falls back to 12MP at overheat level~5 and above.
 For each device and capture condition, we varied the starting overheat level (0--6), resulting in 28 experimental settings.
 

@@ -11,18 +11,16 @@ In addition to this daily testing, the camera-validation team and development en
 Together, these activities form the core validation process for capture reliability.
 
 A key reliability criterion in this validation process is a fixed internal deadline, referred to as the \emph{Capture Timeout}.
-For each capture request, the timeout clock starts when the framework accepts the request, and the draft sequence must produce an initial user-visible image, called the \emph{draft image}, before the deadline.
+For each capture request, the timeout clock starts when the request is accepted, and the draft sequence must produce an initial user-visible image, called the \emph{draft image}, before the deadline.
 If the draft sequence fails to produce the draft image within this deadline, the application intentionally crashes to make the violation observable.
 Identifying and resolving such violations is therefore an important part of Samsung's pre-release validation process.
-
-\input{figures/fig_draft_final_gap}
 
 \subsection{Camera Usability}
 \label{sec:camera-usability}
 \label{sec:draft-background}
 
 To enhance camera usability, Samsung aims to provide users with draft images as quickly as possible, support rapid consecutive captures, and minimize the visual difference between draft and final images.
-To achieve these goals, Samsung employs a draft sequence, parallel capture, \textcolor{red}{and lightweight multi-frame composition,} respectively.
+To achieve these goals, Samsung has developed a draft sequence, parallel capture, and lightweight multi-frame composition, respectively.
 
 \myparagraph{Draft Sequence}
 The draft sequence produces a draft image that users can view before computationally intensive post-processing generates the final image.
@@ -41,6 +39,8 @@ MFC combines information from multiple captured frames to improve the draft imag
 This difference is particularly noticeable in Portrait mode, where the background remains relatively sharp in the original draft image (Figure~\ref{fig:draft-final-gap}(a)), whereas it is blurred in the final image (Figure~\ref{fig:draft-final-gap}(c)).
 With MFC, the draft image (Figure~\ref{fig:draft-final-gap}(b)) exhibits background blur that more closely resembles the final image.
 
+\input{figures/fig_draft_final_gap}
+
 \subsection{Challenges in Enabling MFC}
 \label{sec:capture-timeout-risk}
 \label{sec:guard-limit}
@@ -57,7 +57,7 @@ Consequently, Samsung has not deployed MFC in the draft sequence of commercial d
 
 \myparagraph{Existing Strategy}
 Even without MFC, Capture Timeout violations can occur under parallel capture, particularly on less powerful Samsung devices.
-Because the camera framework is shared across device models, Samsung uses a common static thermal guard rather than introducing model-specific safeguards.
+Because the draft sequence runs in the camera framework, which is shared across device models, Samsung protects this sequence with a common static thermal guard.
 The guard skips optional image-processing stages (e.g., filter and watermark processing) in the draft sequence when the overheat level reaches 4 or higher.
 Samsung's overheat level is a thermal indicator ranging from 0 to 6, with higher levels indicating stronger throttling.
 However, the thermal guard cannot reliably determine whether additional processing, including MFC, can complete within a capture's remaining timeout budget based solely on the overheat level.
@@ -67,7 +67,7 @@ To investigate whether adding MFC to the deployed draft sequence causes Capture 
 We compared three draft configurations: \(S\), representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); \(M+S\), which adds MFC \((M)\) to \(S\); and \(M\), which enables MFC without \(S\).
 All three configurations retain the same mandatory encoding and saving stages.
 We disabled the thermal guard so that the configured optional stages could execute even at overheat level~4 or higher, allowing us to examine timeout behavior across different thermal conditions.
-We varied capture resolution (12MP and 24MP), \textcolor{red}{CPU load condition (normal and CPU stress)}, and starting overheat levels (0--6), resulting in 28 experimental settings.
+We varied capture resolution (12MP and 24MP), CPU load condition (normal and CPU stress), and starting overheat levels (0--6), resulting in 28 experimental settings.
 For each configuration and setting, we conducted ten trials of up to 30 consecutive captures.
 Table~\ref{tab:timeout_index} reports the earliest capture number at which a Capture Timeout occurred across the ten trials for \(M+S\) and \(M\), with a dash indicating no observed timeout within 30 captures.
 The \(S\)-only results are summarized in the table note.
@@ -77,7 +77,7 @@ The \(S\)-only results are summarized in the table note.
 No Capture Timeout was observed with \(S\) alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding MFC \((M+S)\) caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
 This demonstrates that enabling MFC can cause frequent timeouts even when the initial overheat level is below the existing cutoff.
 Conversely, all trials starting at level~4 or higher completed their first capture without a timeout, suggesting that the thermal guard may unnecessarily skip optional processing.
-Moreover, even at the same starting overheat level, the earliest timeout occurred at different capture numbers depending on capture resolution, \textcolor{red}{CPU load condition}, and draft configuration.
+Moreover, even at the same starting overheat level, the earliest timeout occurred at different capture numbers depending on capture resolution, CPU load condition, and draft configuration.
 Executing \(M\) alone also increased the number of consecutive captures before the first Capture Timeout or avoided timeouts entirely within 30 captures, compared with \(M+S\).
 These findings show that the number of consecutive captures that can safely complete is difficult to predict from the overheat level alone.
 Therefore, the existing static thermal guard is insufficient for controlling MFC under parallel capture, motivating runtime control based on each capture's remaining timeout budget and processing workload.
