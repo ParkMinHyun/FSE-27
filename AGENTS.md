@@ -27,6 +27,8 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 
 ## Collaboration Rules
 
+- Use the advisor's three papers in `references/` as the primary writing-style guide. When revising a section, consult the corresponding passages for how they introduce the subject, motivate choices, and present evidence.
+- Use the advisor-authored Section 2 in the current manuscript (`_2_background.tex`) as the in-paper reference for terminology and for how experimental choices follow from the camera workflow.
 - Before broad rewrites, inspect the relevant section files and preserve the author's intended argument.
 - Before providing manuscript feedback or proposed revisions, self-review the surrounding text and section boundaries for causal continuity, repetition, terminology, and alignment with the author's intended argument. Present only the reviewed recommendation.
 - Prefer small, reviewable edits over sweeping rewrites.
@@ -42,6 +44,9 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 
 - The FSE project continues the same manuscript and prior decisions. Treat SEIP submission and IEEEtran formatting notes as historical context.
 - Preserve the advisor-approved Section 2 flow: Capture Reliability (`2_1_release_process.tex`), Camera Usability with draft sequence and parallel capture (`2_2_camera_usability.tex`), Capture Timeout Risk with the motivating table (`2_3_capture_timeout_risk.tex`), and Goal (`2_4_research_goal.tex`).
+- `2_1_release_process.tex` is advisor-authored. Preserve its wording and validation-to-timeout argument whenever possible, and revise surrounding transitions before condensing it.
+- In the draft-quality motivation, explain the product workflow and its effect on users before the multi-frame deployment barrier. The background-deferral example should convey prolonged exposure to the draft image while post-processing is pending. Describe added multi-frame capability through its image-quality purpose rather than internal selection or rollout decisions.
+- The post-processing evolution and Filter/Watermark adoption history are author-provided industrial context. Do not recast them as measured annual trends or quantitative image-quality results.
 - Causal reminders can serve different roles across sections. In particular, Section 2.1 defines timeout-clock start, while Section 2.3 uses that fact to explain why queue waiting consumes budget; do not remove the causal explanation solely as repetition.
 - Keep the advisor-requested Control objective discussion in `3_1_overview.tex`. Its priority order is deadline safety, capture responsiveness, then optional-stage retention.
 - Use the current manuscript for notation and implementation status. Older session suggestions, old page counts, and obsolete algorithm line numbers are historical evidence, not instructions to restore a previous draft.
@@ -49,18 +54,21 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 ## Evaluation Context
 
 - Base Section 4's numerical prose on the printed tables in `tables/`. Investigate data-provenance discrepancies when an audit is requested, rather than changing table values from historical notes alone.
+- Describe the experimental load axis as `CPU load condition`, with `normal` and `CPU stress` as its levels. Use `under normal conditions` in prose for the normal level. Historical data filenames containing `memory` remain provenance identifiers rather than manuscript condition labels.
 - Count watchdog-fallback captures as not executing the affected optional stage. Do not claim that Full always retains more optional work than Pacing only.
-- Preserve the duration-statistic admission baselines; do not restore the withdrawn point-estimate-only ablation from old discussions.
+- Lead RQ1 with the full 30-capture results in Table 3, in the order of deadline safety, stage execution, and pacing cost. Summarize the first five captures as supporting evidence after those results.
+- RQ3 audits the controller's admission decisions by capture condition and stage group. Keep duration-statistic comparisons and the withdrawn point-estimate-only ablation out of this evaluation.
 
 ## Local Session Archive
 
-- The local SEIP context export is under `.codex-seip-context/2026-10-28/` when present. Consult its index and relevant conversation or memory files for detailed provenance; `AGENTS.md` remains the source of active shared rules.
-- Claude's FSE memory snapshot is newer than the historical SEIP snapshot. Do not overwrite it with the older copy.
+- The local SEIP context export is under `.codex-seip-context/2026-10-29/`. Start with `INDEX.md` and `HANDOFF.md`, then consult the relevant conversation or memory files for provenance. An earlier `.codex-seip-context/2026-10-28/` export, when present, remains historical. `AGENTS.md` is the source of active shared rules.
+- Preserve any newer Claude FSE memory snapshot rather than replacing it with historical SEIP memory. Archived notes about local tooling, old section filenames, trimming, and withdrawn experiments do not override the current rules or manuscript.
 - The archive is ignored by Git and may contain private conversation history. Keep it local unless the author explicitly requests sharing or committing it.
 
 ## Camera Workflow Context
 
 - The configured draft-stage sequence remains unchanged during continuous capture. Mode, filter, and watermark settings that alter it can change only after all draft sequences in the draft queue have completed.
 - Runtime admission may skip configured optional stages. Distinguish the configured stage sequence from the stages actually executed.
+- The draft pipeline supports multiple kinds of multi-frame composition. Portrait is the initial application, not an architectural restriction. Implementation or integration alone does not establish commercial release status.
 - The timeout clock starts at request acceptance, so waiting in the draft queue consumes timeout budget. One draft worker executes sequences in capture order; accepted captures cannot be rejected, and running native stages cannot be preempted.
 - Pacing delays delivery of `captureAvailable` and the next capture opportunity; current draft processing proceeds independently of that callback delay. Admission-disabled optional groups remain disabled until the draft queue drains.

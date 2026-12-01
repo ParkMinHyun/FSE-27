@@ -4,7 +4,7 @@
 \myparagraph{Platforms}
 MFC in the draft sequence requires coordinated support from the HAL and image-processing components, which is currently available in Portrait mode.
 We therefore conducted all experiments in Portrait mode on the Galaxy S26 Ultra and Galaxy S26, using end-to-end binaries that incorporate this support.
-Table~\ref{tab:setup} summarizes these platforms and their common run conditions.
+Table~\ref{tab:setup} summarizes these platforms and the capture setup.
 To isolate controller behavior, both evaluation binaries bypass the existing static thermal guard.
 The Exynos-based Galaxy S26 disables parallel capture when either \(M\) or \(S\) is enabled, and its evaluation binary also bypasses this restriction.
 
@@ -13,7 +13,7 @@ We compared our controller with \emph{Baseline}, which enables \(M\) and \(S\) w
 To ensure a fair comparison, all control configurations use the same production-derived capture implementation within each experimental setting and differ only in policy.
 Optional-stage skipping and pacing delays therefore reflect controller policy.
 
-\myparagraph{Workload Conditions}
+\myparagraph{Capture Conditions}
 On each device, we evaluated two capture conditions: the production-default 12MP configuration under \textcolor{red}{normal conditions} and a 24MP configuration under \textcolor{red}{CPU stress}.
 These are the low- and high-load endpoints of the four collected \textcolor{red}{combinations of resolution and CPU load condition}.
 \textcolor{red}{For the CPU stress condition, we ran} AnTuTu Benchmark~11.1.4 concurrently with capture.
