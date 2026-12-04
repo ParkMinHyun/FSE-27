@@ -34,37 +34,37 @@ This is enabled by a capture-availability signal, \texttt{captureAvailable}, sen
 By allowing consecutive captures to overlap, parallel capture enables users to take multiple photos in quick succession.
 
 \myparagraph{Lightweight Multi-Frame Composition}
-To reduce the visual difference between draft and final images, Samsung developed lightweight multi-frame composition (MFC) for the draft sequence.
-MFC combines information from multiple captured frames to improve the draft image before it is displayed to users.
+To reduce the visual difference between draft and final images, Samsung developed lightweight MFC (\lmfc{}) for the draft sequence.
+\lmfc{} combines information from multiple captured frames to improve the draft image before it is displayed to users.
 This difference is particularly noticeable in Portrait mode, where the background remains relatively sharp in the original draft image (Figure~\ref{fig:draft-final-gap}(a)), whereas it is blurred in the final image (Figure~\ref{fig:draft-final-gap}(c)).
-With MFC, the draft image (Figure~\ref{fig:draft-final-gap}(b)) exhibits background blur that more closely resembles the final image.
+With \lmfc{}, the draft image (Figure~\ref{fig:draft-final-gap}(b)) exhibits background blur that more closely resembles the final image.
 
 \input{figures/fig_draft_final_gap}
 
-\subsection{Challenges in Enabling MFC}
+\subsection{Challenges in Enabling L-MFC}
 \label{sec:capture-timeout-risk}
 \label{sec:guard-limit}
 
-Enabling MFC in the draft sequence under parallel capture has caused frequent Capture Timeout violations during pre-release validation.
+Enabling \lmfc{} in the draft sequence under parallel capture has caused frequent Capture Timeout violations during pre-release validation.
 Although parallel capture allows consecutive capture requests to overlap, their draft sequences execute sequentially on a single draft worker.
 For each accepted capture request, the camera collects the required input frames and metadata before enqueueing the corresponding draft sequence. The sequence may then wait in the queue while the capture's timeout clock continues to run.
 Figure~\ref{fig:overlap} illustrates how successive captures can have progressively less time to execute their draft sequences, even when all draft sequences take equally long.
 In particular, capture $i+2$ exceeds its deadline because its draft sequence must wait for the preceding draft sequences to complete.
-The additional processing required for MFC can further increase queueing delays and cause more Capture Timeout violations.
-Consequently, Samsung has not deployed MFC in the draft sequence of commercial devices, including the Galaxy S26 series.
+The additional processing required for \lmfc{} can further increase queueing delays and cause more Capture Timeout violations.
+Consequently, Samsung has not deployed \lmfc{} in the draft sequence of commercial devices, including the Galaxy S26 series.
 
 \input{figures/fig_parallel_capture_overlap}
 
 \myparagraph{Existing Strategy}
-Even without MFC, Capture Timeout violations can occur under parallel capture, particularly on less powerful Samsung devices.
+Even without \lmfc{}, Capture Timeout violations can occur under parallel capture, particularly on less powerful Samsung devices.
 Because the draft sequence runs in the camera framework, which is shared across device models, Samsung protects this sequence with a common static thermal guard.
 The guard skips optional image-processing stages (e.g., filter and watermark processing) in the draft sequence when the overheat level reaches 4 or higher.
 Samsung's overheat level is a thermal indicator ranging from 0 to 6, with higher levels indicating stronger throttling.
-However, the thermal guard cannot reliably determine whether additional processing, including MFC, can complete within a capture's remaining timeout budget based solely on the overheat level.
+However, the thermal guard cannot reliably determine whether additional processing, including \lmfc{}, can complete within a capture's remaining timeout budget based solely on the overheat level.
 
 \myparagraph{Motivating Experiment}
-To investigate whether adding MFC to the deployed draft sequence causes Capture Timeout violations under parallel capture, we conducted an experiment on the Galaxy S26 Ultra in Portrait mode.
-We compared three draft configurations: \(S\), representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); \(M+S\), which adds MFC \((M)\) to \(S\); and \(M\), which enables MFC without \(S\).
+To investigate whether adding \lmfc{} to the deployed draft sequence causes Capture Timeout violations under parallel capture, we conducted an experiment on the Galaxy S26 Ultra in Portrait mode.
+We compared three draft configurations: \(S\), representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); \(M+S\), which adds \lmfc{} \((M)\) to \(S\); and \(M\), which enables \lmfc{} without \(S\).
 All three configurations retain the same mandatory encoding and saving stages.
 We disabled the thermal guard so that the configured optional stages could execute even at overheat level~4 or higher, allowing us to examine timeout behavior across different thermal conditions.
 We varied capture resolution (12MP and 24MP), CPU load condition (normal and CPU stress), and starting overheat levels (0--6), resulting in 28 experimental settings.
@@ -74,19 +74,19 @@ The \(S\)-only results are summarized in the table note.
 
 \input{tables/tab_timeout_index.tex}
 
-No Capture Timeout was observed with \(S\) alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding MFC \((M+S)\) caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
-This demonstrates that enabling MFC can cause frequent timeouts even when the initial overheat level is below the existing cutoff.
+No Capture Timeout was observed with \(S\) alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding \lmfc{} \((M+S)\) caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
+This demonstrates that enabling \lmfc{} can cause frequent timeouts even when the initial overheat level is below the existing cutoff.
 Conversely, all trials starting at level~4 or higher completed their first capture without a timeout, suggesting that the thermal guard may unnecessarily skip optional processing.
 Moreover, even at the same starting overheat level, the earliest timeout occurred at different capture numbers depending on capture resolution, CPU load condition, and draft configuration.
 Executing \(M\) alone also increased the number of consecutive captures before the first Capture Timeout or avoided timeouts entirely within 30 captures, compared with \(M+S\).
 These findings show that the number of consecutive captures that can safely complete is difficult to predict from the overheat level alone.
-Therefore, the existing static thermal guard is insufficient for controlling MFC under parallel capture, motivating runtime control based on each capture's remaining timeout budget and processing workload.
+Therefore, the existing static thermal guard is insufficient for controlling \lmfc{} under parallel capture, motivating runtime control based on each capture's remaining timeout budget and processing workload.
 
 \subsection{Goal}
 \label{sec:research-goal}
 
-Our goal is to reduce the visual gap between draft and final images by enabling MFC in the draft sequence under parallel capture while meeting each capture's Capture Timeout deadline.
-Specifically, we aim to execute the optional stages---MFC (\(M\)) and existing image-processing stages (\(S\))---as often as possible without exceeding each capture's deadline.
+Our goal is to reduce the visual gap between draft and final images by enabling \lmfc{} in the draft sequence under parallel capture while meeting each capture's Capture Timeout deadline.
+Specifically, we aim to execute the optional stages---\lmfc{} (\(M\)) and existing image-processing stages (\(S\))---as often as possible without exceeding each capture's deadline.
 Because draft sequences share a single worker, achieving this goal requires coordinating decisions on whether to execute these stages for each capture and when to allow the next capture request.
 These decisions must also minimize delays between consecutive captures to preserve capture responsiveness.
 
