@@ -20,7 +20,7 @@ Identifying and resolving such violations is therefore an important part of Sams
 \label{sec:draft-background}
 
 To enhance camera usability, Samsung aims to provide users with draft images as quickly as possible, support rapid consecutive captures, and minimize the visual difference between draft and final images.
-To achieve these goals, Samsung has developed a draft sequence, parallel capture, and lightweight multi-frame composition, respectively.
+To achieve these goals, Samsung \textcolor{red}{has developed} a draft sequence, parallel capture, and lightweight multi-frame composition, respectively.
 
 \myparagraph{Draft Sequence}
 The draft sequence produces a draft image that users can view before computationally intensive post-processing generates the final image.
@@ -34,20 +34,22 @@ This is enabled by a capture-availability signal, \texttt{captureAvailable}, sen
 By allowing consecutive captures to overlap, parallel capture enables users to take multiple photos in quick succession.
 
 \myparagraph{Lightweight Multi-Frame Composition}
-To reduce the visual difference between draft and final images, Samsung developed lightweight MFC (\lmfc{}) for the draft sequence.
-\lmfc{} combines information from multiple captured frames to improve the draft image before it is displayed to users.
+To reduce the visual difference between draft and final images, Samsung developed a lightweight version of the multi-frame composition (MFC) used to generate final images.
+This lightweight MFC (\lmfc{}) is designed for the draft sequence and combines information from multiple captured frames to improve the draft image before it is displayed to users.
 This difference is particularly noticeable in Portrait mode, where the background remains relatively sharp in the original draft image (Figure~\ref{fig:draft-final-gap}(a)), whereas it is blurred in the final image (Figure~\ref{fig:draft-final-gap}(c)).
 With \lmfc{}, the draft image (Figure~\ref{fig:draft-final-gap}(b)) exhibits background blur that more closely resembles the final image.
 
 \input{figures/fig_draft_final_gap}
 
-\subsection{Challenges in Enabling L-MFC}
+\subsection{Challenges in Enabling \textcolor{red}{L-MFC}}
 \label{sec:capture-timeout-risk}
 \label{sec:guard-limit}
 
 Enabling \lmfc{} in the draft sequence under parallel capture has caused frequent Capture Timeout violations during pre-release validation.
 Although parallel capture allows consecutive capture requests to overlap, their draft sequences execute sequentially on a single draft worker.
-For each accepted capture request, the camera collects the required input frames and metadata before enqueueing the corresponding draft sequence. The sequence may then wait in the queue while the capture's timeout clock continues to run.
+\textcolor{red}{This design ensures that draft images are produced in capture order and limits peak memory demand.}
+For each accepted capture request, the camera collects the required input frames and metadata before enqueueing the corresponding draft sequence. 
+The sequence may then wait in the queue while the capture's timeout clock continues to run.
 Figure~\ref{fig:overlap} illustrates how successive captures can have progressively less time to execute their draft sequences, even when all draft sequences take equally long.
 In particular, capture $i+2$ exceeds its deadline because its draft sequence must wait for the preceding draft sequences to complete.
 The additional processing required for \lmfc{} can further increase queueing delays and cause more Capture Timeout violations.
@@ -67,7 +69,7 @@ To investigate whether adding \lmfc{} to the deployed draft sequence causes Capt
 We compared three draft configurations: \(S\), representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); \(M+S\), which adds \lmfc{} \((M)\) to \(S\); and \(M\), which enables \lmfc{} without \(S\).
 All three configurations retain the same mandatory encoding and saving stages.
 We disabled the thermal guard so that the configured optional stages could execute even at overheat level~4 or higher, allowing us to examine timeout behavior across different thermal conditions.
-We varied capture resolution (12MP and 24MP), CPU load condition (normal and CPU stress), and starting overheat levels (0--6), resulting in 28 experimental settings.
+We varied capture resolution (12MP and 24MP), \textcolor{red}{CPU load condition (normal and CPU stress)}, and starting overheat levels (0--6), resulting in 28 experimental settings.
 For each configuration and setting, we conducted ten trials of up to 30 consecutive captures.
 Table~\ref{tab:timeout_index} reports the earliest capture number at which a Capture Timeout occurred across the ten trials for \(M+S\) and \(M\), with a dash indicating no observed timeout within 30 captures.
 The \(S\)-only results are summarized in the table note.
