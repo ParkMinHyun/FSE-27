@@ -1,30 +1,24 @@
 \subsection{Experimental Settings}
 \label{sec:setup}
 
-\myparagraph{Platforms}
-\lmfc{} in the draft sequence requires coordinated support from the HAL and image-processing components, which is currently available in Portrait mode.
-We therefore conducted all experiments in Portrait mode on the Galaxy S26 Ultra and Galaxy S26, using end-to-end binaries that incorporate this support.
-Table~\ref{tab:setup} summarizes these platforms and the capture setup.
-To isolate controller behavior, both evaluation binaries bypass the existing static thermal guard.
-The Exynos-based Galaxy S26 disables parallel capture when either \(M\) or \(S\) is enabled, and its evaluation binary also bypasses this restriction.
+We evaluated our controller in 28 experimental settings by testing two capture conditions at seven starting overheat levels (0--6) on each of two devices.
+We used the Galaxy S26 Ultra and Galaxy S26 (Table~\ref{tab:setup}) in Portrait mode at \(1\times\) zoom with HDR shot mode enabled.
+To limit scene-dependent workload variation across runs, we captured a fixed scene with a stationary subject.
+On the Exynos-based Galaxy S26, we bypassed the production restriction that disables parallel capture when either optional stage group is enabled, allowing us to evaluate our controller on both devices with parallel capture enabled and \(M\) and \(S\) configured.
+We selected production-default 12MP under normal conditions and 24MP under CPU stress as the low- and high-load endpoints of the motivating experiment (Table~\ref{tab:timeout_index}).
+24MP denotes the requested capture resolution even when the capture pipeline falls back to 12MP at overheat level~5 or higher.
+For the high-load condition, we generated CPU stress by running AnTuTu Benchmark~11.1.4 concurrently with capture.
 
 \myparagraph{Control Configurations}
-We compared our controller with \emph{Baseline}, which enables \(M\) and \(S\) with admission and pacing disabled.
-To ensure a fair comparison, all control configurations use the same production-derived capture implementation within each experimental setting and differ only in policy.
-Optional-stage skipping and pacing delays therefore reflect controller policy.
-
-\myparagraph{Capture Conditions}
-On each device, we evaluated two capture conditions: the production-default 12MP configuration under normal conditions and a 24MP configuration under CPU stress.
-These are the low- and high-load endpoints of the four collected combinations of resolution and CPU load condition.
-For the CPU stress condition, we ran AnTuTu Benchmark~11.1.4 concurrently with capture.
-Note that 24MP denotes the requested capture resolution, because the capture pipeline falls back to 12MP at overheat level~5 and above.
-For each device and capture condition, we varied the starting overheat level (0--6), resulting in 28 experimental settings.
+Our baseline follows the production thermal policy, which excludes optional stages from the draft sequence at overheat level~4 or higher (Section~\ref{sec:guard-limit}).
+We bypassed the guard in the controller runs to test whether optional stages could execute without a Capture Timeout even when the starting overheat level was at or above the cutoff.
 
 \myparagraph{Run Protocol}
-Before each run, we first reached the target starting overheat level through repeated captures or idle cooling.
-We then force-stopped and relaunched the camera application to reset process-local controller state, and began the run when the device reported that level.
-Thermal state then evolved without external intervention.
-A reproducible ADB loop issued each shutter input as soon as the application received \texttt{captureAvailable}, saturating the exposed request rate.
-Each run targeted 30 consecutive captures and terminated at the first Capture Timeout.
+Each run targeted 30 consecutive captures and ended early if a Capture Timeout occurred.
+We chose this target to extend testing beyond the failure that led to the introduction of the level-4 cutoff, a Capture Timeout observed near the 20th consecutive capture during automated pre-release testing at that level.
+Before each run, we used repeated captures or idle cooling to reach the target starting overheat level.
+We began the run when the device reported the target level, after which its overheat level could rise as captures continued.
+During the run, an ADB loop issued the next shutter input as soon as the application received \texttt{captureAvailable}, sustaining the highest request rate allowed by the configuration.
+After each run, we force-stopped and relaunched the camera application to reset the process-local controller state for the next run.
 
 \input{tables/tab_setup.tex}
