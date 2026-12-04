@@ -34,7 +34,7 @@ This is enabled by a capture-availability signal, \texttt{captureAvailable}, sen
 By allowing consecutive captures to overlap, parallel capture enables users to take multiple photos in quick succession.
 
 \myparagraph{Lightweight Multi-Frame Composition}
-To reduce the visual difference between draft and final images, Samsung developed a lightweight version of the multi-frame composition (MFC) used to generate final images.
+To reduce the visual difference between draft and final images, \textcolor{red}{Samsung developed a lightweight version of the multi-frame composition (MFC) used to generate final images.}
 This lightweight MFC (\lmfc{}) is designed for the draft sequence and combines information from multiple captured frames to improve the draft image before it is displayed to users.
 This difference is particularly noticeable in Portrait mode, where the background remains relatively sharp in the original draft image (Figure~\ref{fig:draft-final-gap}(a)), whereas it is blurred in the final image (Figure~\ref{fig:draft-final-gap}(c)).
 With \lmfc{}, the draft image (Figure~\ref{fig:draft-final-gap}(b)) exhibits background blur that more closely resembles the final image.
@@ -76,6 +76,8 @@ The \(S\)-only results are summarized in the table note.
 
 \input{tables/tab_timeout_index.tex}
 
+\input{figures/fig_controller_overview}
+
 No Capture Timeout was observed with \(S\) alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding \lmfc{} \((M+S)\) caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
 This demonstrates that enabling \lmfc{} can cause frequent timeouts even when the initial overheat level is below the existing cutoff.
 Conversely, all trials starting at level~4 or higher completed their first capture without a timeout, suggesting that the thermal guard may unnecessarily skip optional processing.
@@ -91,5 +93,3 @@ Our goal is to reduce the visual gap between draft and final images by enabling 
 Specifically, we aim to execute the optional stages---\lmfc{} (\(M\)) and existing image-processing stages (\(S\))---as often as possible without exceeding each capture's deadline.
 Because draft sequences share a single worker, achieving this goal requires coordinating decisions on whether to execute these stages for each capture and when to allow the next capture request.
 These decisions must also minimize delays between consecutive captures to preserve capture responsiveness.
-
-\input{figures/fig_controller_overview}
