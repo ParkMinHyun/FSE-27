@@ -8,7 +8,6 @@
   \label{tab:rq1_controller_behavior}
   {\scriptsize
   \setlength{\arrayrulewidth}{0.35pt}%
-  \setlength{\doublerulesep}{0.8pt}%
   \renewcommand{\arraystretch}{1.04}%
   \newlength{\rqsurvivedwidth}%
   \settowidth{\rqsurvivedwidth}{\textbf{10/10} (--)}%
@@ -16,10 +15,12 @@
   \newlength{\rqstagewidth}%
   \settowidth{\rqstagewidth}{100.0}%
   \addtolength{\rqstagewidth}{3pt}%
+  \newcommand{\rqoverallstrut}{\rule[-2.7pt]{0pt}{8.8pt}}%
+  \newcommand{\rqthickrulestrut}{\rule{0pt}{5.45pt}}%
   \newsavebox{\rqtabbox}%
   \newcommand{\rqtabular}{%
   \begin{tabular}{|c|c|c|r|r|r|*{2}{>{\raggedleft\arraybackslash}p{\rqstagewidth}|}r|r|}
-    \hline\hline
+    \Xhline{0.7pt}
     \multirow[c]{3}{*}[-0.5\normalbaselineskip]{\textbf{Device}} &
     \multirow[c]{3}{*}[-0.5\normalbaselineskip]{\textbf{Condition}} &
     \multirow[c]{3}{*}[-0.5\normalbaselineskip]{\makecell[c]{\textbf{Starting}\\\textbf{overheat}\\\textbf{level}}} &
@@ -41,8 +42,8 @@
     \multicolumn{1}{c|}{\boldmath$S$} &
     \multicolumn{1}{c|}{\makecell[c]{\textbf{Activation}\\\textbf{(\%)}}} &
     \multicolumn{1}{c|}{\makecell[c]{\textbf{Delay}\\\textbf{(ms)}}} \\
-    \hline\hline
-    \multirow{14}{*}{\makecell[c]{S26\\Ultra}}
+    \Xhline{0.7pt}
+    \multirow{15}{*}{\makecell[c]{S26\\Ultra}}
       & \multirow{7}{*}{\makecell[c]{12MP\\normal}}
       & Lv0 & \rqsurvived{\textbf{10/10} (--)} & \rqsurvived{\textbf{10/10} (--)}
         & 100.0 & 100.0 & 100.0 & 0.0 & -- \\
@@ -66,7 +67,7 @@
         & 0.0 & 36.3 & 88.3 & 34.1 & 521 \\
     \Xcline{2-10}{0.7pt}
       & \multirow{7}{*}{\makecell[c]{24MP\\CPU\\stress}}
-      & Lv0 & \rqsurvived{7/10 (26)} & \rqsurvived{\textbf{10/10} (--)}
+      & \rqthickrulestrut Lv0 & \rqsurvived{7/10 (26)} & \rqsurvived{\textbf{10/10} (--)}
         & 95.0 & 92.7 & 100.0 & 37.9 & 338 \\
     \cline{3-10}
       & & Lv1 & \rqsurvived{2/10 (19)} & \rqsurvived{\textbf{10/10} (--)}
@@ -86,10 +87,13 @@
     \cline{3-10}
       & & Lv6 & \rqsurvived{\textbf{10/10} (--)} & \rqsurvived{\textbf{10/10} (--)}
         & 0.0 & 16.0 & 39.0 & 24.1 & 567 \\
+    \Xcline{2-10}{0.7pt}
+      & \multicolumn{2}{c|}{\rqoverallstrut Overall} & \multicolumn{1}{c|}{97/140} & \multicolumn{1}{c|}{\textbf{140/140}}
+        & 43.4 & 60.2 & 83.8 & 28.7 & 386 \\
     \Xcline{1-10}{0.7pt}
-    \multirow{14}{*}{S26}
+    \multirow{15}{*}{S26}
       & \multirow{7}{*}{\makecell[c]{12MP\\normal}}
-      & Lv0 & \rqsurvived{7/10 (28)} & \rqsurvived{\textbf{10/10} (--)}
+      & \rqthickrulestrut Lv0 & \rqsurvived{7/10 (28)} & \rqsurvived{\textbf{10/10} (--)}
         & 97.3 & 100.0 & 100.0 & 9.0 & 159 \\
     \cline{3-10}
       & & Lv1 & \rqsurvived{5/10 (26)} & \rqsurvived{\textbf{10/10} (--)}
@@ -111,7 +115,7 @@
         & 0.0 & 41.3 & 66.3 & 52.1 & 410 \\
     \Xcline{2-10}{0.7pt}
       & \multirow{7}{*}{\makecell[c]{24MP\\CPU\\stress}}
-      & Lv0 & \rqsurvived{1/10 (23)} & \rqsurvived{\textbf{10/10} (--)}
+      & \rqthickrulestrut Lv0 & \rqsurvived{1/10 (23)} & \rqsurvived{\textbf{10/10} (--)}
         & 80.7 & 100.0 & 100.0 & 52.4 & 330 \\
     \cline{3-10}
       & & Lv1 & \rqsurvived{1/10 (21)} & \rqsurvived{\textbf{10/10} (--)}
@@ -131,7 +135,10 @@
     \cline{3-10}
       & & Lv6 & \rqsurvived{\textbf{10/10} (--)} & \rqsurvived{\textbf{10/10} (--)}
         & 0.0 & 21.7 & 26.0 & 22.1 & 467 \\
-    \hline\hline
+    \Xcline{2-10}{0.7pt}
+      & \multicolumn{2}{c|}{\rqoverallstrut Overall} & \multicolumn{1}{c|}{78/140} & \multicolumn{1}{c|}{\textbf{140/140}}
+        & 42.8 & 71.2 & 81.8 & 38.9 & 356 \\
+    \Xhline{0.7pt}
   \end{tabular}}%
   \fittabcolsep{\rqtabbox}{\rqtabular}{\columnwidth}{20}%
   \rqtabular\par
