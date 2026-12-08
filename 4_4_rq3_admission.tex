@@ -1,7 +1,7 @@
 \subsection{RQ3: Admission Decision Quality}
 \label{sec:rq3}
 
-To assess admission decision quality independently of runtime enforcement, we audited 3{,}746 decisions on the S26 Ultra in the 12MP normal and 24MP CPU stress capture conditions under an always-admit configuration, pooling all starting overheat levels.
+To assess admission decision quality, we audited 3{,}746 decisions on the S26 Ultra in the 12MP normal and 24MP CPU stress capture conditions under an always-admit configuration, pooling all starting overheat levels.
 In this configuration, optional stages executed with the watchdog suppressed, and admission decisions were recorded but not enforced.
 Each decision was thus scored against its realized outcome, with a case counted as feasible if its remaining sequence completed within the remaining timeout budget at that decision, and as unsafe otherwise.
 
@@ -11,7 +11,7 @@ Across the four combinations of capture condition and stage group, it recommende
 It recommended a skip in the remaining 98 feasible cases (2.7\%) and admission in the remaining five unsafe cases (2.8\%), which we refer to as unsafe admits.
 
 \myparagraph{Unsafe Admits}
-Figure~\ref{fig:rq3_unsafe_spike_anatomy} shows that latency increased over the preceding capture in all five unsafe admits, labeled M1--M3 for the \(M\) decisions and S1--S2 for the \(S\) decisions.
+Figure~\ref{fig:rq3_unsafe_spike_anatomy} shows that remaining-sequence latency increased over the preceding capture in all five unsafe admits, labeled M1--M3 for the \(M\) decisions and S1--S2 for the \(S\) decisions.
 Notably, M1 and M2 showed the largest increases, at 2.32\(\times\) and 1.95\(\times\), while their CPU time rose to 1.41\(\times\) and 1.15\(\times\).
 In both, the average number of busy cores, calculated as CPU time divided by latency, fell to 0.61\(\times\) and 0.59\(\times\).
 In M3, S1, and S2, latency rose to 1.14\(\times\), 1.60\(\times\), and 1.42\(\times\), and CPU time to 1.23\(\times\), 1.24\(\times\), and 1.37\(\times\).

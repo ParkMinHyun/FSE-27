@@ -2,7 +2,7 @@
 \label{sec:setup}
 
 \myparagraph{Control Configurations}
-We compared our controller with \emph{Baseline}, which enables \(M\) and \(S\) in the draft sequence under the static thermal guard used in Samsung's production camera software (Section~\ref{sec:guard-limit}), without admission or pacing.
+We compared our controller with \emph{Baseline}, which applies Samsung's production thermal guard (Section~\ref{sec:guard-limit}) to the experimental \(M+S\) draft configuration, with admission and pacing disabled.
 The guard applies when the draft sequence is configured, keeping both stages below overheat level~4 and excluding both at level~4 or higher.
 For the controller, we bypassed the guard so that \(M\) and \(S\) remained in the draft sequence at every overheat level.
 We then enabled admission and pacing to test whether optional stages could execute while meeting each capture's deadline, even in runs starting at or above the cutoff.
