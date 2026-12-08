@@ -1,29 +1,28 @@
 \subsection{RQ3: Admission Decision Quality}
 \label{sec:rq3}
 
-To assess admission decision quality independently of runtime enforcement, we audited 3{,}746 decisions on the S26 Ultra under an always-admit configuration.
+To assess admission decision quality independently of runtime enforcement, we audited 3{,}746 decisions on the S26 Ultra in the 12MP normal and 24MP CPU stress capture conditions under an always-admit configuration, pooling all starting overheat levels.
 In this configuration, optional stages executed with the watchdog suppressed, and admission decisions were recorded but not enforced.
-Each decision was thus scored against its realized outcome as feasible if its remaining sequence completed within the remaining timeout budget at that decision, and unsafe otherwise.
+Each decision was thus scored against its realized outcome, with a case counted as feasible if its remaining sequence completed within the remaining timeout budget at that decision, and as unsafe otherwise.
 
 \myparagraph{Decision Accuracy}
-The controller identified most deadline risks and rarely recommended a skip when the remaining sequence could finish on time (Table~\ref{tab:rq3_admission_audit}).
-It recommended skipping the optional stage in 98 of 3{,}568 feasible cases (2.7\%).
-Among the 178 unsafe cases, it recommended a skip in 173 (97.2\%) and admission in the remaining five (2.8\%).
+Table~\ref{tab:rq3_admission_audit} shows that the controller recommended admission in 3{,}470 of the 3{,}568 feasible cases (97.3\%) and a skip in 173 of the 178 unsafe cases (97.2\%).
+Across the four combinations of capture condition and stage group, it recommended admission in at least 94.7\% of feasible cases and a skip in at least 94.3\% of unsafe cases.
+It recommended a skip in the remaining 98 feasible cases (2.7\%) and admission in the remaining five unsafe cases (2.8\%), which we refer to as unsafe admits.
 
 \myparagraph{Unsafe Admits}
-The five unsafe admits coincided with latency increases not captured by the decision-time estimates.
-Figure~\ref{fig:rq3_unsafe_spike_anatomy} compares the remaining-sequence latency and CPU time of these five decisions with those of the preceding capture.
-M1--M3 and S1--S2 label the \(M\) and \(S\) decisions, respectively.
-For M1 and M2, latency rose to 2.32\(\times\) and 1.95\(\times\), whereas CPU time rose only to 1.41\(\times\) and 1.15\(\times\).
-The average number of busy cores, calculated as CPU time divided by latency, consequently fell to 0.60\(\times\) and 0.59\(\times\).
+Figure~\ref{fig:rq3_unsafe_spike_anatomy} shows that latency increased over the preceding capture in all five unsafe admits, labeled M1--M3 for the \(M\) decisions and S1--S2 for the \(S\) decisions.
+Notably, M1 and M2 showed the largest increases, at 2.32\(\times\) and 1.95\(\times\), while their CPU time rose to 1.41\(\times\) and 1.15\(\times\).
+In both, the average number of busy cores, calculated as CPU time divided by latency, fell to 0.61\(\times\) and 0.59\(\times\).
+In M3, S1, and S2, latency rose to 1.14\(\times\), 1.60\(\times\), and 1.42\(\times\), and CPU time to 1.23\(\times\), 1.24\(\times\), and 1.37\(\times\).
+These latency increases were not captured by the decision-time estimates, which are computed from the measured durations of completed draft sequences.
 
 \input{tables/tab_rq3_admission_quality.tex}
 \input{figures/fig_rq3_unsafe_spike_anatomy.tex}
 
 \myparagraph{Safeguard Replay}
-Trace replay identified a safeguard response for all five unsafe admits using the recorded stage durations, budgets, upper estimates, and admission decisions.
+To examine how the controller would have handled the five unsafe admits under runtime enforcement, we replayed their traces using the recorded stage durations, budgets, upper estimates, and admission decisions.
+The replay identified a safeguard response for all five.
 For M1 and M2, stage durations exceeded watchdog budgets (1{,}460 vs.\ 1{,}202~ms and 1{,}648 vs.\ 889~ms, respectively), so the replayed watchdog triggered fallback before the stages returned.
-For M3, the recorded decision for a later \(S\) stage in the same capture was a skip.
-Without that stage, the replayed sequence fit within the budget.
-For S1 and S2, the recorded \(M\) decisions earlier in the same captures were skips.
-Without \(M\), the replayed budget at the \(S\) decision covered the remaining sequence.
+For M3, the controller recommended skipping the later \(S\) stage in the same capture, and without that stage the replayed sequence fit within the remaining timeout budget.
+For S1 and S2, it recommended skipping the earlier \(M\) stage in the same capture, and without that stage the replayed budget at the \(S\) decision covered the remaining sequence.
