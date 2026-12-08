@@ -13,9 +13,12 @@
   \newlength{\rqsurvivedwidth}%
   \settowidth{\rqsurvivedwidth}{\textbf{10/10} (--)}%
   \newcommand{\rqsurvived}[1]{\makebox[\rqsurvivedwidth][r]{#1}}%
+  \newlength{\rqstagewidth}%
+  \settowidth{\rqstagewidth}{100.0}%
+  \addtolength{\rqstagewidth}{3pt}%
   \newsavebox{\rqtabbox}%
   \newcommand{\rqtabular}{%
-  \begin{tabular}{|c|c|c|r|r|c|r|r|r|r|}
+  \begin{tabular}{|c|c|c|r|r|r|*{2}{>{\raggedleft\arraybackslash}p{\rqstagewidth}|}r|r|}
     \hline\hline
     \multirow[c]{3}{*}[-0.5\normalbaselineskip]{\textbf{Device}} &
     \multirow[c]{3}{*}[-0.5\normalbaselineskip]{\textbf{Condition}} &
