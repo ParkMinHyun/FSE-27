@@ -1,6 +1,20 @@
 \subsection{Overview}
 \label{sec:overview}
+Figure~\ref{fig:controller-overview} illustrates how $\ourtool$ coordinates two components, $\Pacing$ and $\Admit$, to execute optional image-processing stages while meeting Capture Timeout deadlines under parallel capture.
+$\Pacing$ controls when the next capture request can be accepted, whereas $\Admit$ determines whether to execute optional stages \(M\) and \(S\) in each draft sequence.
+Both components use processing-time estimates updated from completed captures.
 
+$\Pacing$ (orange arrows in Figure~\ref{fig:controller-overview}) controls the next capture opportunity by delaying delivery of \texttt{captureAvailable} to the camera application. For example, Figure~\ref{fig:controller-overview} shows that $\Pacing$ delivers the signal without delay for capture (i) (\(\mathit{delay}_i=0\)), allowing capture (i+1) to be accepted immediately. For capture (i+1), however, the estimated draft workload indicates that accepting another capture immediately could increase queueing delays and the risk of a Capture Timeout. $\Pacing$ therefore delays the signal by  \(\mathit{delay}_{i+1}\), \textcolor{red}{allowing the draft worker to process pending work} before capture (i+2) is accepted.
+
+$\Admit$ (blue arrows and dots in Figure~\ref{fig:controller-overview}) decides whether to execute each optional stage by comparing the capture's remaining timeout budget with the estimated time needed to complete the remaining draft sequence, including mandatory encoding and saving. For example, in Figure~\ref{fig:controller-overview}, $\Admit$ allows both \(M\) and \(S\) to execute for captures \(i\) and \(i+1\). In contrast, capture \(i+2\) still experiences queueing delays despite the earlier pacing decision, leaving insufficient time to execute both optional stages. $\Admit$ therefore skips \(M\) but retains \(S\), allowing the draft sequence to complete before its deadline.
+
+After each draft sequence completes, $\ourtool$ updates its processing-time estimates using the measured durations. Both components use these updated estimates in subsequent decisions, enabling $\Pacing$ to limit queue growth and $\Admit$ to retain optional processing whenever the remaining timeout budget permits.
+
+
+
+
+
+\iffalse
 Figure~\ref{fig:controller-overview} illustrates how the \emph{Budget-Aware Draft Controller} coordinates two controls.
 \emph{Capture-Availability Pacing} determines when the next capture request can be accepted, while \emph{Remaining-Sequence Admission} decides whether optional stages execute in the draft sequence.
 The controller implements these controls at existing points in the capture workflow, preserving the draft pipeline structure and the HAL and application interfaces.
@@ -18,7 +32,7 @@ Admission therefore skips \(M\), reducing the remaining processing time enough t
 
 After each draft sequence completes, the controller updates its processing-time estimates using the measured durations.
 Pacing and admission each use the updated estimates in their subsequent decisions, allowing them to respond to changes in draft processing time during consecutive captures.
-
+\fi
 % \myparagraph{Control objective}
 % The control objective is to complete each capture's draft sequence before its Capture Timeout deadline and, within that constraint, to weigh capture responsiveness more heavily than optional-stage retention.
 % Deadline safety comes first because a single Capture Timeout violation blocks the release.

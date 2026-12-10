@@ -5,13 +5,12 @@
 
 Table~\ref{tab:rq1_controller_behavior} shows that our controller completed all 280 runs without Capture Timeout, whereas Baseline completed only 175 (97 on the S26 Ultra and 78 on the S26) and timed out even under the lightest capture condition (12MP normal).
 Baseline timed out only in runs starting below the thermal guard's level-4 cutoff, where the guard keeps both optional stages, and completed every run starting at or above the cutoff because the guard excludes them.
-These timeouts occurred in runs starting as low as overheat level~0, so lowering the cutoff could not prevent them without excluding both optional stages at every overheat level.
+Lowering the cutoff could not prevent these timeouts without excluding both optional stages at every overheat level, because the timeouts occurred in runs starting as low as overheat level~0.
 These results show that runtime control can enable \lmfc{} under parallel capture while meeting Capture Timeout deadlines across all evaluated settings.
 
-To meet these deadlines, our controller gave up \(M\) before \(S\), executing \(S\) at least as often as \(M\) in every setting.
-Overall, \(S\) executed on 83.8\% of planned captures on the S26 Ultra and 81.8\% on the S26, whereas \(M\) executed on 60.2\% and 71.2\%, respectively.
+To meet these deadlines, our controller gave up \(M\) more often than \(S\) but still executed both stages in every setting.
 This is because admission decides on \(M\) first, and skipping \(M\) alone can leave enough timeout budget for \(S\) as well as mandatory encoding and saving.
-In the production-default 12MP normal settings starting below the cutoff, \(M\) executed on at least 85.3\% of captures and \(S\) on at least 98.0\%.
+Overall, \(S\) executed on 83.8\% of planned captures on the S26 Ultra and 81.8\% on the S26, whereas \(M\) executed on 60.2\% and 71.2\%, respectively.
 Notably, in settings starting at or above the cutoff, \(M\) still executed on 16.0--64.0\% of captures and \(S\) on 26.0--95.7\%, compared with 0.0\% for both under Baseline.
 Moreover, in the first five captures of each run, our controller executed \(M\) at least 4.5 times and \(S\) at least 4.6 times on average in every setting.
 These results indicate that our controller executed optional stages even in settings where the static thermal guard would skip them from the first capture.
@@ -19,14 +18,13 @@ These results indicate that our controller executed optional stages even in sett
 Pacing intervened selectively to support this deadline safety and optional-stage execution, without needlessly sacrificing capture responsiveness.
 Overall, pacing activated on 28.7\% of shot-to-shot transitions on the S26 Ultra and 38.9\% on the S26.
 Moreover, during the first five captures, pacing did not activate in any production-default 12MP normal setting starting below the cutoff.
-When pacing activated, its median delay ranged from 127~ms to 567~ms across settings.
-Even with these delays, the mean shot-to-shot interval in every setting was 21--54\% of the interval estimated with parallel capture disabled.
 Interestingly, the heavier capture condition did not always lead to more pacing.
 For instance, at starting overheat levels~5 and~6, where throttling is strongest, pacing activated on 22.1--29.3\% of transitions under CPU stress, compared with 34.1--52.1\% under normal conditions.
 This is because admission skipped optional stages more often under CPU stress at these levels, which reduced the draft workload that pacing forecasts.
+Although pacing added a median delay of 127--567~ms when it activated, the mean shot-to-shot interval in every setting remained at 21--54\% of that estimated with parallel capture disabled.
 These findings show that our controller retained the responsiveness benefit of parallel capture by pacing only as the draft workload required.
 
 The same controller adapted to each device, skipping \(M\) more often on the S26 Ultra and pacing more often on the S26 overall.
-This is because, under the same capture condition, \(M\) takes longer on the S26 Ultra than on the S26, so the draft sequence with \(M\) fits within the remaining timeout budget less often.
-In contrast, the Exynos-based S26 has a shorter shot-to-shot interval than the S26 Ultra, so its draft workload builds up faster and requires pacing more often.
+This is because, in the 12MP normal settings starting below the cutoff, \(M\) took about 40\% less time on the S26 than on the S26 Ultra, so the draft sequence with \(M\) fit within the remaining timeout budget less often on the S26 Ultra.
+In contrast, without pacing, the shot-to-shot interval on the Exynos-based S26 was about 19\% shorter than on the S26 Ultra, whereas its draft sequence was only about 11\% shorter, so its draft workload built up faster.
 These results indicate that our controller tailors admission and pacing to each device's draft workload without per-device timing tables.
