@@ -5,7 +5,7 @@
 
 Table~\ref{tab:rq1_controller_behavior} shows that our controller completed all 280 runs without Capture Timeout, whereas Baseline completed only 175 (97 on the S26 Ultra and 78 on the S26) and timed out even under the lightest capture condition (12MP normal).
 Baseline timed out only in runs starting below the thermal guard's level-4 cutoff, where the guard keeps both optional stages, and completed every run starting at or above the cutoff because the guard excludes them.
-Lowering the cutoff could not prevent these timeouts without excluding both optional stages at every overheat level, because the timeouts occurred in runs starting as low as overheat level~0.
+Lowering the cutoff could not prevent these timeouts without excluding both optional stages at every overheat level, because they occurred even in runs starting at overheat level~0.
 These results show that runtime control can enable \lmfc{} under parallel capture while meeting Capture Timeout deadlines across all evaluated settings.
 
 To meet these deadlines, our controller gave up \(M\) more often than \(S\) but still executed both stages in every setting.
