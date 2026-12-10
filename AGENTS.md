@@ -17,17 +17,27 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 - Bibliography: `refs.bib`
 - Section files: `_*.tex`, `2_*.tex`, `3_*.tex`, `4_*.tex`, `discussion.tex`, and appendix files.
 - Figures: `figures/`
-- Reference papers: `references/`
+- Tables: `tables/`
+- Measurement data, analysis scripts, and reference papers (`data/`, `scripts/`, `references/`): archived in Git history; see Archived Data, Scripts, and References.
 
 ## Build and Verification
 
 - Use the existing `Makefile` first when checking the paper build.
 - If the build fails because of local LaTeX tooling, report the exact missing tool or package instead of rewriting unrelated files.
 - Do not commit or intentionally edit generated LaTeX artifacts such as `.aux`, `.log`, `.fls`, `.fdb_latexmk`, `.synctex.gz`, or rebuilt PDFs unless the user explicitly requests it.
+- The build must not depend on `data/`, `scripts/`, or `references/`. Embed plotted values in the figure's own `.tex` file, as `figures/fig_casestudy_12mp.tex` does, instead of reading external data files.
+
+## Archived Data, Scripts, and References
+
+- At the advisor's request, `data/`, `scripts/`, and `references/` were removed from the repository in commit `ae5ba4f`. Their last versions remain in Git history at its parent commit, `ae5ba4f~1` (`8c1a628`).
+- When a task needs the raw measurement workbooks, the analysis scripts, or the advisor's reference papers, restore them into the working tree with `git restore --source=ae5ba4f~1 -- data scripts references`. To restore a single folder, name only that folder.
+- The three folders are listed in `.gitignore`, so restored files stay local. Do not force-add them back unless the author explicitly requests it.
+- Before rerunning an archived script, check its input paths. Some scripts read workbooks from the sibling `ML` repository (`../ML/data/0729_RQ2`, `../ML/data/0803_FULL`), and some still name folders removed by an earlier commit (`data/ablation_sampling`, `data/ablation_original`) or a machine-specific path.
+- `scripts/export_casestudy.py` writes the case-study traces to `data/case_study/`, but the build does not read them. `figures/fig_casestudy_12mp.tex` embeds the same values, so update its tables after regenerating the traces.
 
 ## Collaboration Rules
 
-- Use the advisor's three papers in `references/` as the primary writing-style guide. When revising a section, consult the corresponding passages for how they introduce the subject, motivate choices, and present evidence.
+- Use the advisor's three papers in `references/` (restored from Git history as described above) as the primary writing-style guide. When revising a section, consult the corresponding passages for how they introduce the subject, motivate choices, and present evidence.
 - Use the advisor-authored Section 2 in the current manuscript (`_2_background.tex`) as the in-paper reference for terminology and for how experimental choices follow from the camera workflow.
 - Before broad rewrites, inspect the relevant section files and preserve the author's intended argument.
 - Before providing manuscript feedback or proposed revisions, self-review the surrounding text and section boundaries for causal continuity, repetition, terminology, and alignment with the author's intended argument. Present only the reviewed recommendation.

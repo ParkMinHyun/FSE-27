@@ -31,6 +31,11 @@ __pycache__/
 # Local scratch directory
 /tmp/
 
+# Archived in commit ae5ba4f; restore locally from ae5ba4f~1 (see AGENTS.md)
+/data/
+/scripts/
+/references/
+
 # Machine-specific Codex/project notes
 /LOCAL_CONTEXT.md
 

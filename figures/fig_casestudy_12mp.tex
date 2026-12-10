@@ -3,7 +3,8 @@
   \centering
   \setlength{\abovecaptionskip}{2pt}%
   \setlength{\belowcaptionskip}{2pt}%
-  \providecommand{\caseStudyDataDir}{data/case_study}
+  % Plotted traces are inlined from scripts/export_casestudy.py output
+  % (archived at ae5ba4f~1:data/case_study/12mp_normal_*.csv).
   \providecommand{\csTimeoutRange}[2]{%
     \fill[cs tmo range] ({axis cs:#1,0}|-{rel axis cs:0,0})
       rectangle ({axis cs:#2,0}|-{rel axis cs:0,1});}
@@ -72,14 +73,32 @@
         clip=false,
       ]
       \csTimeoutRange{8}{12}
-      \addplot[cs executed] table[x=shot,y=lane,col sep=comma]
-        {\caseStudyDataDir/12mp_normal_bokeh_exec.csv};
-      \addplot[cs skipped] table[x=shot,y=lane,col sep=comma]
-        {\caseStudyDataDir/12mp_normal_bokeh_skip.csv};
-      \addplot[cs executed] table[x=shot,y=lane,col sep=comma]
-        {\caseStudyDataDir/12mp_normal_filter_exec.csv};
-      \addplot[cs skipped] table[x=shot,y=lane,col sep=comma]
-        {\caseStudyDataDir/12mp_normal_filter_skip.csv};
+      \addplot[cs executed] table[x=shot,y=lane,row sep=\\] {
+        shot lane\\
+        1 2\\ 2 2\\ 3 2\\ 4 2\\ 5 2\\
+        6 2\\ 7 2\\ 8 2\\
+      };
+      \addplot[cs skipped] table[x=shot,y=lane,row sep=\\] {
+        shot lane\\
+        9 2\\ 10 2\\ 11 2\\ 12 2\\ 13 2\\
+        14 2\\ 15 2\\ 16 2\\ 17 2\\ 18 2\\
+        19 2\\ 20 2\\ 21 2\\ 22 2\\ 23 2\\
+        24 2\\ 25 2\\ 26 2\\ 27 2\\ 28 2\\
+        29 2\\ 30 2\\
+      };
+      \addplot[cs executed] table[x=shot,y=lane,row sep=\\] {
+        shot lane\\
+        1 1\\ 2 1\\ 3 1\\ 4 1\\ 5 1\\
+        6 1\\ 7 1\\ 8 1\\ 9 1\\ 10 1\\
+        11 1\\ 12 1\\ 13 1\\ 14 1\\ 15 1\\
+        16 1\\ 17 1\\ 18 1\\ 19 1\\ 20 1\\
+        21 1\\ 22 1\\
+      };
+      \addplot[cs skipped] table[x=shot,y=lane,row sep=\\] {
+        shot lane\\
+        23 1\\ 24 1\\ 25 1\\ 26 1\\ 27 1\\
+        28 1\\ 29 1\\ 30 1\\
+      };
       \node[anchor=south,font=\tiny,align=center,
             text=red!70!black,inner sep=1pt]
         at ([yshift=1pt]axis cs:10,2.6)
@@ -92,8 +111,15 @@
         ytick={0,500,1000},
       ]
       \csTimeoutRange{8}{12}
-      \addplot[cs delay] table[x=shot,y=delay_ms,col sep=comma]
-        {\caseStudyDataDir/12mp_normal_delay.csv};
+      \addplot[cs delay] table[x=shot,y=delay_ms,row sep=\\] {
+        shot delay_ms\\
+        1 0\\ 2 0\\ 3 0\\ 4 0\\ 5 291\\
+        6 440\\ 7 512\\ 8 386\\ 9 372\\ 10 455\\
+        11 554\\ 12 696\\ 13 0\\ 14 0\\ 15 0\\
+        16 0\\ 17 0\\ 18 0\\ 19 0\\ 20 0\\
+        21 12\\ 22 204\\ 23 351\\ 24 388\\ 25 283\\
+        26 189\\ 27 66\\ 28 0\\ 29 13\\ 30 0\\
+      };
 
       \nextgroupplot[
         height=0.40\columnwidth,
@@ -117,11 +143,25 @@
       \node[anchor=north east,font=\tiny,text=red!70!black,inner sep=1.5pt]
         at ([xshift=-1pt,yshift=-1pt]axis cs:30.5,0)
         {Capture Timeout (Slack \(=0\%\))};
-      \addplot[cs backlog] table[x=shot,y expr={\thisrow{backlog_ms}/70},col sep=comma]
-        {\caseStudyDataDir/12mp_normal_backlog.csv};
+      \addplot[cs backlog] table[x=shot,y expr={\thisrow{backlog_ms}/70},row sep=\\] {
+        shot backlog_ms\\
+        1 0\\ 2 650\\ 3 1113\\ 4 1785\\ 5 2405\\
+        6 2777\\ 7 2842\\ 8 3033\\ 9 3356\\ 10 3104\\
+        11 2883\\ 12 2581\\ 13 2287\\ 14 2625\\ 15 2941\\
+        16 3299\\ 17 3590\\ 18 3803\\ 19 3808\\ 20 3885\\
+        21 4157\\ 22 4411\\ 23 4469\\ 24 4157\\ 25 3739\\
+        26 3157\\ 27 2635\\ 28 2329\\ 29 2228\\ 30 1934\\
+      };
       \addlegendentry{Backlog}
-      \addplot[cs slack] table[x=shot,y expr={\thisrow{margin_ms}/70},col sep=comma]
-        {\caseStudyDataDir/12mp_normal_margin.csv};
+      \addplot[cs slack] table[x=shot,y expr={\thisrow{margin_ms}/70},row sep=\\] {
+        shot margin_ms\\
+        1 4419\\ 2 3688\\ 3 3240\\ 4 2640\\ 5 1970\\
+        6 1270\\ 7 693\\ 8 150\\ 9 558\\ 10 932\\
+        11 992\\ 12 1069\\ 13 1193\\ 14 1589\\ 15 1913\\
+        16 1604\\ 17 1356\\ 18 1107\\ 19 834\\ 20 583\\
+        21 498\\ 22 407\\ 23 381\\ 24 354\\ 25 638\\
+        26 1172\\ 27 1728\\ 28 2342\\ 29 2858\\ 30 3190\\
+      };
       \addlegendentry{Slack}
       \node[anchor=east,font=\tiny,inner sep=1.5pt] at (axis cs:7.7,2.5)
         {2.1\%};
