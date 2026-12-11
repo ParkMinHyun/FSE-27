@@ -1,5 +1,5 @@
 \begin{algorithm}[t]
-\caption{Budget-Aware Draft Controller}
+\caption{$\ourtool$}
 \label{alg:overview}
 \footnotesize
 \renewcommand{\algorithmicrequire}{\textbf{Input:}}
@@ -11,16 +11,17 @@
 \begin{algorithmic}[1]
 \Require Shutter inputs for captures $1,\ldots,N$
 \Ensure Draft images $\mathit{draft}_1,\ldots,\mathit{draft}_N$
-\State $\mathcal K\gets(k_1,\ldots,k_m),\quad\mathcal D\gets\emptyset,\quad\mathit{deadline}_{\mathrm{queue}}\gets0$ \label{alg:ov:configure}\label{alg:ov:history}\label{alg:ov:queue-init}
+\State $\mathcal \stages \gets \myset{\stage_1,\ldots,\stage_m}$
+\State $\langle \data, \mathit{deadline}_{\mathrm{queue}} \rangle \gets \langle\emptyset,0\rangle$ \label{alg:ov:configure}\label{alg:ov:history}\label{alg:ov:queue-init}
 \State
 \For{$i=1$ \textbf{to} $N$}
   \State $\mathit{deadline}_i\gets\textsf{Now}()+\eta_{\mathrm{timeout}}$ \Comment{$\eta_{\mathrm{timeout}}=$ fixed timeout duration} \label{alg:ov:timeout}
   \State $T_{\mathrm{queue}}\gets\mathit{deadline}_{\mathrm{queue}}-\textsf{Now}()$ \label{alg:ov:queue-budget}
-  \State $\mathit{delay}_i\gets\Call{DecidePacingDelay}{\mathcal D,T_{\mathrm{queue}}}$ \label{alg:ov:pacing}
+  \State $\mathit{delay}_i\gets\Call{\Pacing}{\data,T_{\mathrm{queue}}}$ \label{alg:ov:pacing}
   \State
   \State $\mathit{deadline}_{\mathrm{queue}}\gets\mathit{deadline}_i$ \label{alg:ov:queue-update}
   \AsyncDraft \label{alg:ov:async}
-    \For{each optional stage $k_j\in\mathcal K$}
+    \For{each optional stage $\stage_j\in\stages$}
       \State $\mathcal K_{i,j}\gets(k_j,\ldots,k_m)$ \label{alg:ov:remaining}
       \State $T_{i,j}\gets\mathit{deadline}_i-\textsf{Now}()$ \label{alg:ov:remaining-budget}
       \If{$\Call{DecideAdmission}{\mathcal D,\mathcal K_{i,j},T_{i,j}}=\textsc{admit}$} \label{alg:ov:admission}
