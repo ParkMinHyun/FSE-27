@@ -11,25 +11,22 @@
 \begin{algorithmic}[1]
 \Require Shutter inputs for captures $1,\ldots,N$
 \Ensure Draft images $\mathit{draft}_1,\ldots,\mathit{draft}_N$
-\State $\mathcal \stages \gets \myset{\stage_1,\ldots,\stage_m}$
-\State $\langle \data, \mathit{deadline}_{\mathrm{queue}} \rangle \gets \langle\emptyset,0\rangle$ \label{alg:ov:configure}\label{alg:ov:history}\label{alg:ov:queue-init}
+\State $\stages\gets\myset{\stage_1,\ldots,\stage_m},\quad \data\gets\emptyset$ \label{alg:ov:configure}\label{alg:ov:history}
 \State
 \For{$i=1$ \textbf{to} $N$}
   \State $\mathit{deadline}_i\gets\textsf{Now}()+\eta_{\mathrm{timeout}}$ \Comment{$\eta_{\mathrm{timeout}}=$ fixed timeout duration} \label{alg:ov:timeout}
-  \State $T_{\mathrm{queue}}\gets\mathit{deadline}_{\mathrm{queue}}-\textsf{Now}()$ \label{alg:ov:queue-budget}
-  \State $\mathit{delay}_i\gets\Call{\Pacing}{\data,T_{\mathrm{queue}}}$ \label{alg:ov:pacing}
+  \State $\mathit{delay}_i\gets\Call{\Pacing}{\data,\mathit{deadline}_{i-1}}$ \label{alg:ov:pacing}
   \State
-  \State $\mathit{deadline}_{\mathrm{queue}}\gets\mathit{deadline}_i$ \label{alg:ov:queue-update}
+  \State $\textsf{EnqueueDraftSequence}(i)$ \label{alg:ov:enqueue}\label{alg:ov:queue-update}
   \AsyncDraft \label{alg:ov:async}
     \For{each optional stage $\stage_j\in\stages$}
-      \State $\mathcal K_{i,j}\gets(k_j,\ldots,k_m)$ \label{alg:ov:remaining}
-      \State $T_{i,j}\gets\mathit{deadline}_i-\textsf{Now}()$ \label{alg:ov:remaining-budget}
-      \If{$\Call{DecideAdmission}{\mathcal D,\mathcal K_{i,j},T_{i,j}}=\textsc{admit}$} \label{alg:ov:admission}
-        \State $\textsf{Execute}(k_j)$
+      \State $S_{i,j}\gets(\stage_j,\ldots,\stage_m)$ \label{alg:ov:remaining}
+      \If{$\Call{\Admit}{\data,S_{i,j},\mathit{deadline}_i}=\textsc{admit}$} \label{alg:ov:admission}
+        \State $t_{i,j}\gets\textsf{Execute}(\stage_j)$
       \EndIf
     \EndFor
-    \State $(\mathit{draft}_i,p_i,C_i)\gets\textsf{EncodeAndSave}(i)$ \label{alg:ov:publish}
-    \State $\mathcal D\gets\Call{Update}{\mathcal D\cup\{(\mathcal K,p_i,C_i)\}}$ \label{alg:ov:record}\label{alg:ov:update}
+    \State $(\mathit{draft}_i,t_{i,m})\gets\textsf{Execute}(\stage_m)$ \label{alg:ov:publish}
+    \State $\data\gets\data\cup\{(\stage_j,t_{i,j})\mid 1\le j\le m,\ t_{i,j}>0\}$ \label{alg:ov:record}
   \EndAsyncDraft
   \State $\textsf{Wait}(\mathit{delay}_i)$ \label{alg:ov:wait}
 \EndFor
