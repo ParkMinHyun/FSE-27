@@ -1,0 +1,77 @@
+% Illustrative two-capture update. Every configured stage executes.
+% The initial factor is 1.0. Both sets of measurements enter the mean
+% unscaled. The ratios use the bases held before capture 2's update.
+\begin{figure}[t]
+  \centering
+  \definecolor{hsNavy}{RGB}{24,70,107}
+  \definecolor{hsRule}{RGB}{129,153,173}
+  \definecolor{hsPale}{RGB}{229,240,249}
+  \definecolor{hsSoft}{RGB}{244,247,250}
+  \begin{tikzpicture}[x=\dimexpr\columnwidth/242\relax,y=1pt,
+      every node/.style={font=\footnotesize,inner sep=0pt,outer sep=0pt},
+      hd/.style={font=\footnotesize\bfseries,anchor=west},
+      rule/.style={draw=hsRule,line width=.38pt},
+      num/.style={font=\footnotesize\bfseries,text=hsNavy},
+      flow/.style={draw=hsNavy,line width=.56pt,->,>=stealth}]
+    \node[hd] at (0,0) {(a) Measured stage durations (ms)};
+    \node at (15,-16) {Capture};
+    \foreach \hsX/\hsJ/\hsOne/\hsTwo in
+      {52/1/300/360,94/2/100/120,136/3/50/50,178/4/100/80,220/m/200/220}{
+      \fill[hsNavy] (\hsX-15,-9.5) rectangle (\hsX+15,-22);
+      \node[white] at (\hsX,-15.4) {\(\stage_{\hsJ}\)};
+      \draw[flow] (\hsX,-22.4) -- (\hsX,-27);
+      \fill[hsSoft] (\hsX-15,-27.5) rectangle (\hsX+15,-39.5);
+      \fill[hsPale] (\hsX-15,-39.5) rectangle (\hsX+15,-51.5);
+      \draw[rule] (\hsX-15,-27.5) rectangle (\hsX+15,-51.5);
+      \draw[rule] (\hsX-15,-39.5) -- (\hsX+15,-39.5);
+      \node at (\hsX,-33.5) {\hsOne};
+      \node[num] at (\hsX,-45.5) {\hsTwo};}
+    \foreach \hsX in {52,94,136,178}
+      \draw[flow] (\hsX+15.4,-16) -- (\hsX+26.6,-16);
+    \node at (15,-33.5) {1st};
+    \node at (15,-45.5) {2nd};
+    \node[hd] at (0,-64) {(b) Updates after each capture};
+    \draw[line width=.60pt] (0,-72) -- (241,-72);
+    \node at (15,-84) {Capture};
+    \node at (92,-78.5) {Base durations (ms)};
+    \draw[rule] (29,-84) -- (155,-84);
+    \node at (199.5,-84) {Condition factor \(\gamma\)};
+    \draw[line width=.45pt] (0,-96) -- (241,-96);
+    \node at (15,-102.5) {1st};
+    \node at (199.5,-102.5) {1.0};
+    \draw[rule] (0,-109) -- (241,-109);
+    \fill[hsPale] (29,-109.2) rectangle (71,-129.3);
+    \fill[hsPale] (158,-109.2) rectangle (241,-129.3);
+    \node at (15,-115.5) {2nd};
+    \foreach \hsX/\hsJ/\hsOne/\hsTwo/\hsStyle in
+      {50/1/300/330/num,81/2/100/110/,102/3/50/50/,123/4/100/90/,144/m/200/210/}{
+      \node at (\hsX,-89.5) {\(\stage_{\hsJ}\)};
+      \node at (\hsX,-102.5) {\hsOne};
+      \node[\hsStyle] at (\hsX,-115.5) {\hsTwo};}
+    \node[num] at (199.5,-115.5) {1.1};
+    \node[font=\scriptsize,text=black!80] at (50,-123.5) {\((300+360)/2\)};
+    \node[font=\scriptsize,text=black!80] at (199.5,-123.5)
+      {\(\operatorname{median}(1.2,1.2,1.0,0.8,\textcolor{hsNavy}{\mathbf{1.1}})\)};
+    \draw[line width=.60pt] (0,-129.5) -- (241,-129.5);
+    \node[hd] at (0,-142.5) {(c) Point estimate for the next draft sequence};
+    \node[font=\small,anchor=north] at (120.5,-150)
+      {\(\begin{aligned}
+        \hat p(\stage_1)
+          &= \hat b(\stage_1)\,\gamma
+           = \textcolor{hsNavy}{\mathbf{330}}\times\textcolor{hsNavy}{\mathbf{1.1}}
+           = \mathbf{363}\,\text{ms} \\
+        \hat P(S_{3,1})
+          &= \mathbf{363}+121+55+99+231
+           = \mathbf{869}\,\text{ms}
+      \end{aligned}\)};
+  \end{tikzpicture}
+  \caption{Online stage-duration estimation. The ratios in (b) are \(t_{2,j}/t_{1,j}\), listed in stage order.}
+  \label{fig:stage-history}
+  \Description{The first stage takes 300 and 360 milliseconds. After the
+    second capture its base duration is 330 milliseconds. The five measured
+    durations divided by their previous bases give ratios of 1.2, 1.2,
+    1.0, 0.8, and 1.1 in stage order. The median is 1.1.
+    For the next capture, multiplying the first base duration by 1.1 gives
+    363 milliseconds. Summing all five stage estimates gives a point
+    estimate of 869 milliseconds for the complete draft sequence.}
+\end{figure}

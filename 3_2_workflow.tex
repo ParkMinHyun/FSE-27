@@ -21,7 +21,7 @@ Under parallel capture, however, the camera may accept several capture requests 
 \(\ourtool\) then waits \(\mathit{delay}_i\) before forwarding \texttt{captureAvailable} to the camera application (line~\ref{alg:ov:wait}).
 This delay does not block the draft worker, which processes queued sequences asynchronously (lines~\ref{alg:ov:async}--\ref{alg:ov:record}).
 
-Once the worker dequeues the sequence for capture \(i\) (line~\ref{alg:ov:async}), \(\ourtool\) iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
+Once the draft worker dequeues the sequence for capture \(i\) (line~\ref{alg:ov:async}), the worker iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
 To allow \(\Admit\) to evaluate these stages at runtime, we bypass the static thermal guard that would otherwise exclude optional stages during draft sequence configuration (Section~\ref{sec:guard-limit}).
 Immediately before each optional stage \(\stage_j\), \(\ourtool\) constructs the remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) (line~\ref{alg:ov:remaining}).
 It then invokes \(\Admit\) to determine whether to execute \(\stage_j\) (line~\ref{alg:ov:admission}).
