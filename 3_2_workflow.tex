@@ -1,30 +1,33 @@
-\subsection{Controller Workflow}
+\subsection{\ourtool\ Workflow}
 \label{sec:workflow}
 
 \input{figures/alg_overview.tex}
 
-Algorithm~\ref{alg:overview} details how the controller in Figure~\ref{fig:controller-overview} coordinates admission and pacing.
-The algorithm takes as input the shutter inputs for captures \(1,\ldots,N\) and returns the draft images \(\mathit{draft}_1,\ldots,\mathit{draft}_N\).
-At line~\ref{alg:ov:configure}, it first sets \(\mathcal K\) to the configured draft sequence \((k_1,\ldots,k_m)\) for consecutive captures.
-Each stage is represented by a workload key \(k\) that identifies both the stage and its configuration, and the final key \(k_m\) represents mandatory encoding and saving.
-To support admission and pacing decisions, the algorithm then initializes an empty duration history \(\mathcal D\) to store measured processing times from completed draft sequences.
-For pacing, it also initializes \(\mathit{deadline}_{\mathrm{queue}}\) to zero and uses it to record the deadline of the most recently enqueued capture in the draft queue.
+Algorithm~\ref{alg:overview} details how \(\ourtool\) coordinates \(\Pacing\) and \(\Admit\) in the capture workflow illustrated in Figure~\ref{fig:controller-overview}.
+The algorithm takes shutter inputs for captures \(1,\ldots,N\) and returns the corresponding draft images \(\mathit{draft}_1,\ldots,\mathit{draft}_N\).
+At line~\ref{alg:ov:configure}, the algorithm sets \(\stages\) to the configured draft stages \(\myset{\stage_1,\ldots,\stage_m}\) shared by consecutive captures.
+Here, \(\stage_m\) denotes the mandatory final stage that performs encoding and saving to produce the draft image.
+To estimate draft processing times for subsequent \(\Pacing\) and \(\Admit\) decisions, the algorithm also initializes the duration history \(\data\) as an empty set of stage--duration pairs.
 
-Once the request for capture \(i\) is accepted, the algorithm sets \(\mathit{deadline}_i\) to the acceptance time plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
-When \texttt{captureAvailable} is received from the HAL, the controller first computes \(T_{\mathrm{queue}}\), the time remaining before \(\mathit{deadline}_{\mathrm{queue}}\) (line~\ref{alg:ov:queue-budget}).
-It then uses \textsc{DecidePacingDelay} to compute the pacing delay \(\mathit{delay}_i\) by comparing the draft workload estimated from the duration history \(\mathcal D\) with \(T_{\mathrm{queue}}\) (line~\ref{alg:ov:pacing}).
-In the original workflow, the signal is delivered immediately (\(\mathit{delay}_i=0\)), whereas the controller schedules its delivery using the computed delay, determining when capture \(i+1\) can be accepted (line~\ref{alg:ov:wait}).
+When capture request \(i\) is accepted, \(\mathit{deadline}_i\) is set to the current time \(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
+In the original workflow, the \texttt{captureAvailable} signal from the HAL is immediately forwarded to the camera application.
+With \(\ourtool\), however, \(\Pacing\) first computes \(\mathit{delay}_i\) to control when capture \(i+1\) can be accepted (line~\ref{alg:ov:pacing}).
+If the draft queue is empty or no draft sequence has yet completed, \(\Pacing\) returns zero delay.
+Otherwise, it uses the duration history \(\data\) to estimate the processing time for queued and upcoming draft work.
+It then compares this estimate with the remaining timeout budget of the most recently enqueued capture to determine \(\mathit{delay}_i\).
+For simplicity, Algorithm~\ref{alg:overview} assumes that the most recently enqueued draft sequence belongs to capture~\({i-1}\) and uses \(\mathit{deadline}_{i-1}\) for this comparison.
+Under parallel capture, however, the camera may accept several capture requests before their draft sequences enter the queue.
+\(\Pacing\) may therefore use the deadline of an earlier capture, such as \(\mathit{deadline}_{i-2}\) or \(\mathit{deadline}_{i-3}\).
+\(\ourtool\) then waits \(\mathit{delay}_i\) before forwarding \texttt{captureAvailable} to the camera application (line~\ref{alg:ov:wait}).
+This delay does not block the draft worker, which processes queued sequences asynchronously (lines~\ref{alg:ov:async}--\ref{alg:ov:record}).
 
-When capture \(i\)'s draft sequence enters the draft queue, the algorithm sets \(\mathit{deadline}_{\mathrm{queue}}\) to \(\mathit{deadline}_i\), updating the deadline used in subsequent pacing decisions (line~\ref{alg:ov:queue-update}).
-Capture \(i\)'s draft processing runs asynchronously on the single draft worker, which repeatedly executes queued sequences in capture order until the draft queue drains (line~\ref{alg:ov:async}).
-This processing proceeds independently of the pacing delay and can overlap acceptance and frame collection for subsequent captures.
-
-During this processing, the controller uses \textsc{DecideAdmission} to decide at runtime whether each optional stage executes.
-The existing static thermal guard excludes optional stages during draft sequence configuration, before processing begins (Section~\ref{sec:guard-limit}), whereas the controller retains these stages in \(\mathcal K\) for admission.
-Before each optional stage \(k_j\), the controller obtains the remaining sequence \(\mathcal K_{i,j}=(k_j,\ldots,k_m)\) (line~\ref{alg:ov:remaining}) and the capture's remaining timeout budget \(T_{i,j}\) (line~\ref{alg:ov:remaining-budget}).
-It then uses the duration history \(\mathcal D\) to compute an empirical upper estimate of the remaining processing time, including mandatory encoding and saving, and compares this estimate with \(T_{i,j}\) to decide whether \(k_j\) executes (line~\ref{alg:ov:admission}).
-
-To complete the draft sequence, the draft worker performs mandatory encoding and saving through \textsf{EncodeAndSave}, which returns the draft image \(\mathit{draft}_i\) and the collected duration measurements (line~\ref{alg:ov:publish}).
-These measurements include the stage durations \(p_i\), with \(p_i(k)\) denoting the processing duration of each executed stage \(k\), and the draft sequence duration \(C_i\).
-Finally, the controller records these measurements with \(\mathcal K\) in \(\mathcal D\) and, through \textsc{Update}, refreshes its duration estimates as well as its admission and pacing states for subsequent decisions (line~\ref{alg:ov:update}).
-
+Once the worker dequeues the sequence for capture \(i\) (line~\ref{alg:ov:async}), \(\ourtool\) iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
+To allow \(\Admit\) to evaluate these stages at runtime, we bypass the static thermal guard that would otherwise exclude optional stages during draft sequence configuration (Section~\ref{sec:guard-limit}).
+Immediately before each optional stage \(\stage_j\), \(\ourtool\) constructs the remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) (line~\ref{alg:ov:remaining}).
+It then invokes \(\Admit\) to determine whether to execute \(\stage_j\) (line~\ref{alg:ov:admission}).
+Using the duration history \(\data\), \(\Admit\) computes an empirical upper estimate of the time needed to complete \(S_{i,j}\), including mandatory encoding and saving.
+It compares this estimate with the time remaining before \(\mathit{deadline}_i\).
+If \(\stage_j\) is admitted, the draft worker executes it and measures its duration \(t_{i,j}\) (line~\ref{alg:ov:execute}).
+Finally, the draft worker executes the mandatory stage \(\stage_m\), which returns the draft image \(\mathit{draft}_i\) and the measured duration \(t_{i,m}\) (line~\ref{alg:ov:publish}).
+For each executed stage \(\stage_j\), \(\ourtool\) adds the stage--duration pair \((\stage_j,t_{i,j})\) to the duration history \(\data\) (line~\ref{alg:ov:record}).
+These measurements allow both \(\Pacing\) and \(\Admit\) to adapt their decisions to changes in draft processing time across consecutive captures.
