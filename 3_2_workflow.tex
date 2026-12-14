@@ -11,7 +11,7 @@ To estimate draft processing times for subsequent \(\Pacing\) and \(\Admit\) dec
 
 When capture request \(i\) is accepted, \(\mathit{deadline}_i\) is set to the current time \(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
 In the original workflow, the \texttt{captureAvailable} signal from the HAL is immediately forwarded to the camera application.
-With \(\ourtool\), however, \(\Pacing\) first computes \(\mathit{delay}_i\) to control when capture \(i+1\) can be accepted (line~\ref{alg:ov:pacing}).
+With \(\ourtool\), however, \(\Pacing\) first computes \(\mathit{delay}_i\) to control when capture \(i+1\) can be accepted (line~\ref{alg:ov:pacing}, line~\ref{alg:ov:wait}).
 If the draft queue is empty or no draft sequence has yet completed, \(\Pacing\) returns zero delay.
 Otherwise, it uses the duration history \(\data\) to estimate the processing time for queued and upcoming draft work.
 It then compares this estimate with the remaining timeout budget of the most recently enqueued capture to determine \(\mathit{delay}_i\).

@@ -1,52 +1,51 @@
 \subsection{Remaining-Sequence Admission}
 \label{sec:admission}
 
-The goal of \emph{Admission} is to execute as many optional stages as possible without exceeding each capture's deadline.
-To achieve this, immediately before each optional stage, admission compares the capture's remaining timeout budget with the estimated duration of the entire remaining draft sequence, including mandatory encoding and saving.
-Deciding at this point accounts for the timeout budget already consumed by queueing and earlier stages.
+The goal of \(\Admit\) is to execute optional stages without exceeding each capture's deadline.
+To achieve this, immediately before each optional stage, \(\Admit\) compares the capture's remaining timeout budget with the estimated duration of the entire remaining draft sequence, including mandatory encoding and saving.
 
 \myparagraph{Admission Rule}
-The point estimate \(\hat P(\mathcal K_{i,j})\) may underestimate the time needed to finish the remaining sequence.
-Admission therefore uses an empirical upper estimate \(U(\mathcal K_{i,j})\) of the remaining processing time for the budget comparison.
-Formally, \textsc{DecideAdmission} (Algorithm~\ref{alg:overview}, line~\ref{alg:ov:admission}) admits an optional stage \(k_j\) when
+The sequence estimate \(\hat P(S_{i,j})\) may underestimate the time needed to finish the remaining draft sequence.
+\(\Admit\) therefore uses an empirical upper estimate \(U(S_{i,j})\) of the remaining processing time for the budget comparison.
+Formally, \(\Admit\) (Algorithm~\ref{alg:overview}, line~\ref{alg:ov:admission}) admits an optional stage \(\stage_j\) when
 \begin{equation*}
-  U(\mathcal{K}_{i,j})\leq T_{i,j}
+  U(S_{i,j})\leq \mathit{deadline}_i-\textsf{Now}()
   \quad\text{or}\quad
-  \hat P(\mathcal{K}_{i,j})=0.
+  \hat P(S_{i,j})=0.
 \end{equation*}
-When \(\hat P(\mathcal K_{i,j})=0\), the controller has no prior timing measurements for the remaining enabled stages, so the optional stage is admitted to collect initial measurements.
+When \(\hat P(S_{i,j})=0\), \(\ourtool\) has no prior timing measurements for the remaining enabled stages, so the optional stage is admitted to collect initial measurements.
 This initial admission assumes that each configuration can complete an isolated first capture within the Capture Timeout, a capture-level requirement enforced by pre-release validation (Section~\ref{sec:release-process}).
 
-Admission treats \(M\) and \(S\) as separate groups.
-Once an \(M\) or \(S\) stage is rejected, admission disables the optional stages in that group.
-Until the draft queue drains, admission skips those stages and excludes them from subsequent \(\hat P\) and \(U\) estimates.
+\(\Admit\) treats \(M\) and \(S\) as separate groups.
+Once an \(M\) or \(S\) stage is rejected, \(\Admit\) disables the optional stages in that group.
+Until the draft queue drains, \(\Admit\) skips those stages and excludes them from subsequent \(\hat P\) and \(U\) estimates.
 This avoids repeatedly toggling the group's visual effects across consecutive draft images.
-When the queue drains, both groups are enabled again.
+When the draft queue drains, both groups are enabled again.
 
 \myparagraph{Upper-Estimate Calibration}
-Admission computes the upper estimate by multiplying the point estimate \(\hat P(\mathcal K)\) by an empirical residual factor \(\phi_\tau(\mathcal K)\geq1\):
+\(\Admit\) computes the upper estimate by multiplying the sequence estimate \(\hat P(S_{i,j})\) by an empirical residual factor \(\phi_\tau(S_{i,j})\geq1\):
 \begin{equation*}
-  U(\mathcal{K})
-  =\hat P(\mathcal{K})\,\phi_{\tau}(\mathcal{K}).
+  U(S_{i,j})
+  =\hat P(S_{i,j})\,\phi_{\tau}(S_{i,j}).
 \end{equation*}
-At draft completion, admission calibrates the residual factor \(\phi_\tau\) for subsequent decisions using observed stage overruns.
-For each remaining sequence \(\mathcal K_{i,j}\), it forms a measured subsequence \(\mathcal K\) containing only executed stages (\(p_i(k)>0\)).
-If \(\mathcal K\) contains a previously measured stage, admission computes a residual factor using the stage-duration predictions \(\hat p_i(k)\) retained before execution:
+At draft completion, \(\Admit\) calibrates the residual factor \(\phi_\tau\) for subsequent decisions using observed stage overruns.
+For each remaining draft sequence \(S_{i,j}\), it forms a measured subsequence \(S'_{i,j}\) containing only executed stages (\(t_{i,k}>0\)).
+If \(S'_{i,j}\) contains a previously measured stage, \(\Admit\) computes a residual factor using the stage estimates \(\hat p(\stage_k)\) retained before execution:
 \begin{equation*}
-  \phi(\mathcal{K})
-  =\frac{\sum_{k\in\mathcal{K}}\max\{\hat p_i(k),p_i(k)\}}
-         {\sum_{k\in\mathcal{K}}\hat p_i(k)}.
+  \phi(S'_{i,j})
+  =\frac{\sum_{\stage_k\in S'_{i,j}}\max\{\hat p(\stage_k),t_{i,k}\}}
+         {\sum_{\stage_k\in S'_{i,j}}\hat p(\stage_k)}.
 \end{equation*}
-The per-key maximum preserves each stage's overrun even when another stage finishes faster than predicted, ensuring \(\phi(\mathcal{K})\geq1\).
+The per-stage maximum preserves each stage's overrun even when another stage finishes faster than predicted, ensuring \(\phi(S'_{i,j})\geq1\).
 Normalizing by the total predicted duration expresses stage overruns as a relative correction, making factors comparable across sequences with different predicted durations.
 
-To obtain \(\phi_\tau(\mathcal K)\), admission maintains a history of residual factors \(\phi(\mathcal K)\) for each measured sequence \(\mathcal K\).
-When a draft completion yields any \(\phi(\mathcal K)\), admission first multiplies all existing history weights by \(0.90\) to emphasize recent overruns.
+To obtain \(\phi_\tau(S_{i,j})\), \(\Admit\) maintains a history of residual factors \(\phi(S'_{i,j})\) for each measured subsequence.
+When a draft completion yields any \(\phi(S'_{i,j})\), \(\Admit\) first multiplies all existing history weights by \(0.90\) to emphasize recent overruns.
 We selected this decay factor at the knee of the trade-off between the rate at which \(U\) is exceeded and its magnitude.
-Admission then adds each new \(\phi(\mathcal K)\) to its history once, with unit weight.
-Finally, it selects the weighted \(\tau\)-quantile of each history as \(\phi_\tau(\mathcal K)\).
+\(\Admit\) then adds each new \(\phi(S'_{i,j})\) to its history once, with unit weight.
+Finally, it selects the weighted \(\tau\)-quantile of each history as the corresponding \(\phi_\tau\).
 
-Admission determines \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w_l\in\{1,0.90,0.90^2,\ldots\}\) in each history~\cite{kish-survey-sampling}:
+\(\Admit\) determines \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w_l\in\{1,0.90,0.90^2,\ldots\}\) in each history~\cite{kish-survey-sampling}:
 \[
   n_{\mathrm{eff}}
   =\frac{(\sum_l w_l)^2}{\sum_l w_l^2},
@@ -56,16 +55,16 @@ Admission determines \(\tau\) from the Kish effective sample size \(n_{\mathrm{e
 This choice of \(\tau\) is motivated by the expected CDF position \(n/(n+1)\) of the maximum of \(n\) i.i.d. continuous samples~\cite{david-order-statistics}, with \(n_{\mathrm{eff}}\) replacing \(n\).
 As \(n_{\mathrm{eff}}\) grows, the selected quantile moves further into the observed upper tail.
 Setting \(\tau\) this way avoids a separately tuned target percentile.
-For a sequence \(\mathcal K\) without residual history, admission selects \(\phi_\tau(\mathcal K)\) by the same rule from residual factors pooled across sequences.
-If the pool is also empty, it sets \(\phi_\tau(\mathcal K)=1\), so that \(U(\mathcal K)=\hat P(\mathcal K)\).
+For a sequence \(S_{i,j}\) without residual history, \(\Admit\) selects \(\phi_\tau(S_{i,j})\) by the same rule from residual factors pooled across sequences.
+If the pool is also empty, it sets \(\phi_\tau(S_{i,j})=1\), so that \(U(S_{i,j})=\hat P(S_{i,j})\).
 
 \myparagraph{Watchdog Fallback}
 An admitted stage may still run longer than predicted, and it cannot be canceled once it enters native image processing.
-The controller therefore uses a watchdog that triggers fallback if the stage has not completed within the following time budget:
+\(\ourtool\) therefore uses a watchdog that triggers fallback if the stage has not completed within the following time budget:
 \begin{equation*}
-  W_{i,j}=\max\{0,T_{i,j}-U(\mathcal{K}_{i,m})\},
+  W_{i,j}=\max\{0,\mathit{deadline}_i-\textsf{Now}()-U(S_{i,m})\},
 \end{equation*}
-where \(\mathcal{K}_{i,m}=(k_m)\), so \(U(\mathcal K_{i,m})\) reserves time for mandatory encoding and saving.
+where \(S_{i,m}=(\stage_m)\), so \(U(S_{i,m})\) reserves time for mandatory encoding and saving.
 Fallback encodes and saves the preserved original input on a separate thread while the admitted stage continues running.
 The resources held by the stage are released after it returns.
 Queued draft sequences also bypass optional processing until the queue drains, reducing the risk that an overrun propagates to subsequent captures.

@@ -1,32 +1,26 @@
-\subsection{Online Stage-Duration Estimation}
+\subsection{Online Duration Estimation}
 \label{sec:model}
 
-Because draft processing time varies across devices and runtime conditions, the controller estimates individual stage durations online from measurements collected during the current camera session.
-Admission uses these estimates to assess the processing time of the remaining sequence \(\mathcal K_{i,j}\), while pacing uses them to forecast queued and upcoming draft work.
+Both \(\Admit\) and \(\Pacing\) rely on estimates of how long each stage and each draft sequence will take.
+Because draft processing time varies across devices and runtime conditions, \(\ourtool\) computes these estimates online from the duration history \(\data\), which contains the stage durations measured during the current camera session.
+Specifically, \(\ourtool\) maintains two values derived from these measured durations: a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
+Intuitively, the base duration serves as a stable timing reference, and the condition factor adjusts it to recent runtime conditions.
+Table~\ref{tab:estimation-example} illustrates how \(\ourtool\) updates these values after each draft completion and uses them to estimate the stage and sequence durations of the next capture.
 
-\myparagraph{Stage-Duration Estimates}
-For each workload key \(k\), the controller computes a stage-duration estimate \(\hat p(k)\) as the product of a base duration \(\hat b(k)\) and a shared condition factor \(\gamma\).
-For a workload sequence \(\mathcal K\), it then computes a processing-time point estimate \(\hat P(\mathcal K)\) as the sum of these stage-duration estimates:
-\begin{equation*}
-  \hat p(k)=\hat b(k)\,\gamma,
-  \qquad
-  \hat P(\mathcal{K})
-  =\sum_{k\in\mathcal{K}}\hat p(k).
-\end{equation*}
-Here, each base duration is maintained as a cumulative average of normalized measurements for its stage and configuration, while the shared condition factor \(\gamma\) scales the base durations of all workload keys.
-Intuitively, each stage-duration estimate is a stable timing reference adjusted to recent runtime conditions.
+After each draft sequence completes, \(\ourtool\) first updates the base duration of each executed stage as the cumulative average of its normalized measured durations, dampening isolated duration spikes as measurements accumulate.
+For example, in Table~\ref{tab:estimation-example}, \(\stage_1\) takes 300~ms in the first capture, and this first measurement becomes its base duration.
+In the second capture, \(\stage_1\) takes 360~ms, and \(\ourtool\) normalizes this duration by dividing it by the current condition factor, which is initially set to 1.0.
+It then averages the normalized duration with the first measurement, updating the base duration of \(\stage_1\) to 330~ms (\(=(300+360/1.0)/2\)).
+The normalization prevents the base duration from drifting toward slower values when a slowdown such as thermal throttling persists across captures, so that the condition factor continues to reflect the slowdown.
+After updating the base durations, \(\ourtool\) sets the condition factor to the median of the per-stage condition factors.
+Each per-stage factor is the ratio of the measured duration to the base duration before its update.
+In the second capture, the per-stage factor of \(\stage_1\) is 1.2 (\(=360/300\)), and those of the remaining four stages are 1.2, 1.0, 0.8, and 1.1, respectively.
+\(\ourtool\) therefore sets the condition factor to their median, 1.1, preventing an outlier among the per-stage factors from skewing it.
 
-\input{figures/alg_shared_predictor.tex}
+Using the updated values, \(\ourtool\) computes the stage estimate \(\hat p(\stage_j)\) of each stage \(\stage_j\) by multiplying its base duration by the condition factor.
+For example, for the third capture in Table~\ref{tab:estimation-example}, the stage estimate of \(\stage_1\) is 363~ms (\(=330\times1.1\)).
+\(\ourtool\) then computes the sequence estimate \(\hat P(S_{i,j})\) of each remaining draft sequence \(S_{i,j}\) by summing its stage estimates.
+Thus, the sequence estimate of \(S_{3,1}\) is 869~ms (\(=363+121+55+99+231\)), and that of \(S_{3,4}=(\stage_4,\stage_m)\) is 330~ms (\(=99+231\)).
+In this way, \(\ourtool\) provides \(\Admit\) and \(\Pacing\) with stage and sequence estimates that reflect the runtime conditions observed in the most recently completed capture.
 
-\myparagraph{Online Update}
-After each draft completion, the controller updates the base durations and shared condition factor using the newly measured stage durations.
-Algorithm~\ref{alg:duration-update} details this part of the controller's \textsc{Update} operation in Algorithm~\ref{alg:overview} (line~\ref{alg:ov:update}).
-The controller initializes the base durations \(\hat b\) as an empty collection and the shared condition factor \(\gamma\) to one, then retains both across draft completions (line~\ref{alg:pe:init}).
-
-Given a workload sequence \(\mathcal K\) and measured stage durations \(p\), \textsc{Update} first saves the current shared condition factor as \(\gamma_{\mathrm{old}}\) and initializes an empty collection \(\Gamma\), which is later used to update \(\gamma\) (line~\ref{alg:pe:snapshot}).
-For each executed stage \(k\) with \(p(k)>0\), if the stage has prior measurements (\(\hat b(k)>0\)), it records the ratio \(p(k)/\hat b(k)\) in \(\Gamma\) (lines~\ref{alg:pe:loop}--\ref{alg:pe:ratio}).
-It then updates the cumulative average \(\hat b(k)\) with the normalized duration \(p(k)/\gamma_{\mathrm{old}}\) (line~\ref{alg:pe:base}).
-This cumulative average dampens isolated duration spikes as measurements accumulate, keeping the base duration stable.
-After the loop, if \(\Gamma\) is nonempty, \textsc{Update} sets \(\gamma\) to the median of the recorded ratios (lines~\ref{alg:pe:condition}--\ref{alg:pe:gamma}).
-This median prevents an outlier among the ratios from skewing \(\gamma\).
-Finally, the procedure returns the updated base durations and shared condition factor for subsequent stage-duration estimates (line~\ref{alg:pe:return}).
+\input{tables/tab_online_estimation_example.tex}
