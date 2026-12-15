@@ -19,15 +19,15 @@ For simplicity, Algorithm~\ref{alg:overview} assumes that the most recently enqu
 Under parallel capture, however, the camera may accept several capture requests before their draft sequences enter the queue.
 \(\Pacing\) may therefore use the deadline of an earlier capture, such as \(\mathit{deadline}_{i-2}\) or \(\mathit{deadline}_{i-3}\).
 \(\ourtool\) then waits \(\mathit{delay}_i\) before forwarding \texttt{captureAvailable} to the camera application (line~\ref{alg:ov:wait}).
-This delay does not block the draft worker, which processes queued sequences asynchronously (lines~\ref{alg:ov:async}--\ref{alg:ov:record}).
+This delay does not block the draft worker, which processes queued sequences asynchronously (lines~\ref{alg:ov:async}--\ref{alg:ov:complete}).
 
-Once the draft worker dequeues the sequence for capture \(i\) (line~\ref{alg:ov:async}), the worker iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
+Once the draft worker dequeues the sequence for capture \(i\) (line~\ref{alg:ov:async}), it iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
 To allow \(\Admit\) to evaluate these stages at runtime, we bypass the static thermal guard that would otherwise exclude optional stages during draft sequence configuration (Section~\ref{sec:guard-limit}).
-Immediately before each optional stage \(\stage_j\), \(\ourtool\) constructs the remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) (line~\ref{alg:ov:remaining}).
-It then invokes \(\Admit\) to determine whether to execute \(\stage_j\) (line~\ref{alg:ov:admission}).
-Using the duration history \(\data\), \(\Admit\) computes an empirical upper estimate of the time needed to complete \(S_{i,j}\), including mandatory encoding and saving.
-It compares this estimate with the time remaining before \(\mathit{deadline}_i\).
-If \(\stage_j\) is admitted, the draft worker executes it and measures its duration \(t_{i,j}\) (line~\ref{alg:ov:execute}).
-Finally, the draft worker executes the mandatory stage \(\stage_m\), which returns the draft image \(\mathit{draft}_i\) and the measured duration \(t_{i,m}\) (line~\ref{alg:ov:publish}).
-For each executed stage \(\stage_j\), \(\ourtool\) adds the stage--duration pair \((\stage_j,t_{i,j})\) to the duration history \(\data\) (line~\ref{alg:ov:record}).
-These measurements allow both \(\Pacing\) and \(\Admit\) to adapt their decisions to changes in draft processing time across consecutive captures.
+Immediately before each optional stage \(\stage\), \(\ourtool\) invokes \(\Admit\) to determine whether to execute \(\stage\) (line~\ref{alg:ov:admission}).
+\(\Admit\) uses the duration history \(\data\) to estimate the processing time from \(\stage\) through the mandatory stage \(\stage_m\).
+It then compares this estimate with the time remaining before \(\mathit{deadline}_i\).
+If \(\stage\) is admitted, the draft worker executes it and measures its duration \(t_i(\stage)\) (line~\ref{alg:ov:execute}).
+It then adds the pair \((\stage,t_i(\stage))\) to \(\data\) (line~\ref{alg:ov:record-optional}).
+After considering all optional stages, the draft worker executes the mandatory stage \(\stage_m\) and adds the pair \((\stage_m,t_i(\stage_m))\) to \(\data\) (lines~\ref{alg:ov:execute-mandatory}--\ref{alg:ov:record-mandatory}).
+Finally, \textsf{CompleteDraftSequence} returns the draft image \(\mathit{draft}_i\) (line~\ref{alg:ov:complete}).
+In this way, the stage durations accumulated in \(\data\) allow \(\Pacing\) (line~\ref{alg:ov:pacing}) and \(\Admit\) (line~\ref{alg:ov:admission}) to adapt their decisions to changes in draft processing time across consecutive captures.
