@@ -1,0 +1,81 @@
+% Worked example for Section 3.4 (single ACM column).
+% Requires colortbl; acmart provides booktabs, xcolor and amsmath.
+% All completed captures execute the same full configured sequence S_{i,1}.
+% Capture 2 and the estimate for capture 3 follow the Section 3.3 example.
+% The remaining values are illustrative, not experimental measurements.
+% Exact residual factors: 850/750, 902/869, 880/880, 924/872, 957/870.
+% Weights: .9^4, .9^3, .9^2, .9, 1; n_eff=4.8920081; tau=.8302786.
+% Sorted normalized cumulative weights: .1977974, .3758150, .5955899,
+% .8397841, 1. First cumulative weight >= tau selects 957/870 = 1.10.
+% Selection uses unrounded values. Capture 7 has not yet executed.
+% Stage overruns denotes the sum of positive per-stage prediction errors.
+% Cumulative weights are normalized; duration units are defined in the text.
+\begin{table}[t]
+  \caption{Upper-estimate calibration for $S_{7,1}$.}
+  \label{tab:calibration-example}
+  \centering
+  \begingroup
+  \small
+  \definecolor{ueEstimate}{RGB}{239,240,241}
+  \definecolor{ueSecondary}{RGB}{66,73,80}
+  \definecolor{ueRule}{RGB}{171,177,182}
+  \setlength{\tabcolsep}{0pt}
+  \renewcommand{\arraystretch}{0}
+  \setlength{\arrayrulewidth}{.65pt}
+  % Same overall width and label width as the Section 3.3 example.
+  % Six capture columns above; five observed factors after sorting below.
+  \newlength{\ueLabelW}\setlength{\ueLabelW}{\dimexpr\columnwidth*100/241\relax}
+  \newlength{\ueDataW}\setlength{\ueDataW}{\dimexpr\columnwidth-\ueLabelW\relax}
+  \newlength{\ueColW}\setlength{\ueColW}{\dimexpr\ueDataW/6\relax}
+  \newlength{\ueSortedW}\setlength{\ueSortedW}{\dimexpr\ueDataW/5\relax}
+  \newlength{\ueEqIndent}\settowidth{\ueEqIndent}{100}
+  \setlength{\ueEqIndent}{\dimexpr(\ueColW-\ueEqIndent)/2\relax}
+  \newcommand{\ueLabel}[1]{\makebox[\ueLabelW][l]{\hspace*{4pt}#1}}
+  \newcommand{\ueUpdated}[1]{\ueLabel{\hspace*{6pt}\footnotesize\color{ueSecondary}#1}}
+  \newcommand{\ueVal}[1]{\makebox[\ueColW][c]{#1}}
+  \newcommand{\ueSortedVal}[1]{\makebox[\ueSortedW][c]{#1}}
+  \newcommand{\ueRow}[2]{\rule[-#2]{0pt}{#1}}
+  \newcommand{\ueNote}[1]{\text{\fontsize{6.5}{7.5}\selectfont #1}}
+  \newcommand{\ueExample}[1]{\multicolumn{6}{l}{\makebox[\ueDataW][l]{\hspace*{\ueEqIndent}\fontsize{6.5}{7.5}\selectfont\color{black!72}$#1$}}}
+  \newcommand{\ueShared}[1]{\multicolumn{6}{c}{\makebox[\ueDataW][c]{#1}}}
+  \newcommand{\ueSelection}{\textbf{1.10}\enspace{\fontsize{6.5}{7.5}\selectfont (CDF $\geq\tau$)}}
+  \newcommand{\ueSorted}[5]{\ueShared{\ueSortedVal{#1}\ueSortedVal{#2}\ueSortedVal{#3}\ueSortedVal{#4}\ueSortedVal{#5}}}
+  \begin{tabular}{@{}lllllll@{}}
+    \hline
+    \ueLabel{\textbf{Capture}}\ueRow{12pt}{4pt} &
+    \ueVal{\textbf{2nd}} & \ueVal{\textbf{3rd}} & \ueVal{\textbf{4th}} & \ueVal{\textbf{5th}} & \ueVal{\textbf{6th}} & \ueVal{\textbf{7th}} \\
+    \specialrule{.4pt}{0pt}{0pt}
+    \rowcolor{ueEstimate}[.18pt][.18pt]
+    \ueLabel{Sequence estimate}\ueRow{12pt}{4pt} &
+    \ueVal{750} & \ueVal{869} & \ueVal{880} & \ueVal{872} & \ueVal{870} & \ueVal{\textbf{860}} \\
+    \ueUpdated{Sum of stage overruns}\ueRow{10.5pt}{3pt} &
+    \ueVal{100} & \ueVal{33} & \ueVal{0} & \ueVal{52} & \ueVal{87} & \ueVal{\textendash} \\
+    \ueLabel{}\ueRow{8pt}{2.5pt} &
+    \ueExample{=\ueNote{$\stage_1$}\mkern3mu\ueNote{(}60\ueNote{)}\mkern2.5mu{+}\mkern2.5mu\ueNote{$\stage_2$}\mkern3mu\ueNote{(}20\ueNote{)}\mkern2.5mu{+}\mkern2.5mu\ueNote{$\stage_3$}\mkern3mu\ueNote{(}0\ueNote{)}\mkern2.5mu{+}\mkern2.5mu\ueNote{$\stage_4$}\mkern3mu\ueNote{(}0\ueNote{)}\mkern2.5mu{+}\mkern2.5mu\ueNote{$\stage_m$}\mkern3mu\ueNote{(}20\ueNote{)}} \\
+    \ueUpdated{Residual factor}\ueRow{10.5pt}{3pt} &
+    \ueVal{1.13} & \ueVal{1.04} & \ueVal{1.00} & \ueVal{1.06} & \ueVal{\textbf{1.10}} & \ueVal{\textendash} \\
+    \ueLabel{}\ueRow{8.5pt}{3pt} &
+    \ueExample{=1+\ueNote{overruns}\mkern3mu\ueNote{(}100\ueNote{)}\,/\,\ueNote{sequence estimate}\mkern3mu\ueNote{(}750\ueNote{)}} \\
+    \ueUpdated{Weight}\ueRow{12pt}{4pt} &
+    \ueVal{$0.9^4$} & \ueVal{$0.9^3$} & \ueVal{$0.9^2$} & \ueVal{$0.9$} & \ueVal{1} & \ueVal{\textendash} \\
+    \arrayrulecolor{ueRule}\specialrule{.4pt}{0pt}{0pt}
+    \ueLabel{Effective sample size}\ueRow{12pt}{4pt} &
+    \ueShared{$n_{\mathrm{eff}}=(\sum w)^2/\sum w^2=4.892$} \\
+    \ueLabel{Quantile level}\ueRow{12pt}{4pt} &
+    \ueShared{$\tau=n_{\mathrm{eff}}/(n_{\mathrm{eff}}+1)\approx0.83$} \\
+    \specialrule{.4pt}{0pt}{0pt}
+    \ueLabel{\textbf{Capture}\hspace{3pt}{\footnotesize\color{ueSecondary}(sorted by factor)}}\ueRow{12pt}{4pt} &
+    \ueSorted{\textbf{4th}}{\textbf{3rd}}{\textbf{5th}}{\textbf{6th}}{\textbf{2nd}} \\
+    \ueLabel{Residual factor}\ueRow{10.5pt}{3pt} &
+    \ueSorted{1.00}{1.04}{1.06}{\textbf{1.10}}{1.13} \\
+    \ueLabel{Weighted CDF}\ueRow{10.5pt}{3pt} &
+    \ueSorted{0.198}{0.376}{0.596}{\textbf{0.840}}{1.000} \\
+    \ueLabel{Selected factor}\ueRow{11pt}{3pt} &
+    \ueShared{\ueSelection} \\
+    \specialrule{.4pt}{0pt}{0pt}
+    \rowcolor{ueEstimate}[.18pt][.18pt]
+    \multicolumn{7}{l}{\makebox[\columnwidth][l]{\hspace*{4pt}\textbf{Upper estimate (7th)}\hfill{\fontsize{6.5}{7.5}\selectfont$\ueNote{sequence estimate}\mkern3mu(860)\times\ueNote{selected factor}\mkern3mu(1.10)=\text{\small\bfseries 946}$}\hspace*{4pt}\ueRow{14pt}{4pt}}} \\
+    \arrayrulecolor{black}\specialrule{.65pt}{0pt}{0pt}
+  \end{tabular}
+  \endgroup
+\end{table}

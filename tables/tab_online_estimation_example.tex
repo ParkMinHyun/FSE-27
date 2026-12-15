@@ -1,5 +1,5 @@
 \begin{table}[t]
-  \caption{Online stage and sequence estimation.}
+  \caption{Estimating stage and sequence durations (ms).}
   \label{tab:estimation-example}
   \centering
   \begingroup
@@ -24,6 +24,7 @@
   \newcommand{\dhWhite}[1]{\textcolor{white}{\textbf{#1}}}
   \newcommand{\dhRow}[2]{\rule[-#2]{0pt}{#1}}
   \newcommand{\dhNote}[1]{\text{\fontsize{6}{7}\selectfont #1}}
+  \newcommand{\dhMedianPrefix}{1.1 = \operatorname{median}}
   \newcommand{\dhExample}[1]{\multicolumn{5}{l}{\makebox[\dhDataW][l]{\hspace*{\dhEqIndent}\fontsize{6.5}{7.5}\selectfont\color{black!72}$#1$}}}
   \begin{tabular}{@{}lllllll@{}}
     \hline
@@ -50,16 +51,17 @@
     \dhCap{}\dhRow{10.5pt}{3pt} & \dhUpdated{Base duration} &
     \dhVal{330} & \dhVal{110} & \dhVal{50} & \dhVal{90} & \dhVal{210} \\
     \dhCap{}\dhRow{8pt}{2.5pt} & & \dhExample{=(\dhNote{1st base}\mkern3mu\dhNote{(}300\dhNote{)}+\dhNote{meas.}\mkern3mu\dhNote{(}360\dhNote{)}\,/\,\dhNote{1st factor}\mkern3mu\dhNote{(}1.0\dhNote{)})\,/\,2} \\
-    \dhCap{}\dhRow{10.5pt}{3pt} & \dhUpdated{Condition factors} &
-    \dhVal{1.2} & \dhVal{1.2} & \dhVal{1.0} & \dhVal{0.8} & \dhVal{1.1} \\
-    \dhCap{}\dhRow{8.5pt}{3pt} & & \dhExample{=\dhNote{meas.}\mkern3mu\dhNote{(}360\dhNote{)}\,/\,\dhNote{1st base}\mkern3mu\dhNote{(}300\dhNote{)}} \\
+    \dhCap{}\dhRow{16pt}{5.5pt} & \dhUpdated{Condition factor} &
+    \multicolumn{5}{c}{\makebox[\dhDataW][c]{$\dhMedianPrefix\!\left(\frac{360}{300},\frac{120}{100},\frac{50}{50},\frac{80}{100},\frac{220}{200}\right)$}} \\
+    \dhCap{}\dhRow{9pt}{3pt} & &
+    \multicolumn{5}{c}{\makebox[\dhDataW][c]{\hphantom{$\dhMedianPrefix$}\fontsize{6.5}{7.5}\selectfont\color{black!72}2nd meas. / 1st base}} \\
     \specialrule{.4pt}{0pt}{0pt}
     \rowcolor{dhEstimate}[.18pt][.18pt]
     \cellcolor{white}\dhCap{3rd}\dhRow{11.5pt}{3.5pt} & \dhMetric{Stage estimate} &
     \dhVal{363} & \dhVal{121} & \dhVal{55} & \dhVal{99} & \dhVal{231} \\
     \rowcolor{dhEstimate}[.18pt][.18pt]
     \cellcolor{white}\dhCap{}\dhRow{8pt}{2.5pt} & &
-    \dhExample{=\dhNote{2nd base}\mkern3mu\dhNote{(}330\dhNote{)}\times\dhNote{median of condition factors}\mkern3mu\dhNote{(}1.1\dhNote{)}} \\
+    \dhExample{=\dhNote{2nd base}\mkern3mu\dhNote{(}330\dhNote{)}\times\dhNote{2nd factor}\mkern3mu\dhNote{(}1.1\dhNote{)}} \\
     \rowcolor{dhEstimate}[.18pt][.18pt]
     \cellcolor{white}\dhCap{}\dhRow{11.5pt}{3.5pt} & \dhMetric{Sequence estimate} &
     \dhVal{\footnotesize\color{dhSecondary}\(S_{3,1}\)} & \dhVal{\footnotesize\color{dhSecondary}\(S_{3,2}\)} &
