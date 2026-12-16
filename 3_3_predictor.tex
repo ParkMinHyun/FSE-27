@@ -13,24 +13,17 @@ The condition factor remains at its initial value of 1.0 because no stage has an
 \(\ourtool\) computes the stage estimate \(\hat p(\stage)\) by multiplying the stage's base duration by the condition factor.
 The estimate for \(\stage_1\) in the second capture is therefore 300~ms (\(=300\times1.0\)).
 
-After each subsequent draft sequence completes, \(\ourtool\) updates the shared condition factor using duration ratios from that sequence.
-For each executed stage \(\stage\) with prior measurements, it divides \(t_i(\stage)\) by the stage's base duration computed from earlier captures.
-In the second capture, \(\stage_1\) takes 360~ms, yielding a ratio of 1.2 (\(=360/300\)).
-The corresponding ratios for \(\stage_2\), \(\stage_3\), \(\stage_4\), and \(\stage_m\) are 1.2, 1.0, 0.8, and 1.1, respectively.
-Because stages differ in their processing times, these ratios express each stage's change on a common scale.
-To limit the influence of outliers, \(\ourtool\) sets the condition factor to their median, 1.1.
-
-To maintain a stable timing reference, \(\ourtool\) updates each executed stage's base duration as the cumulative average of its measurements.
-As measurements accumulate, this average becomes less sensitive to isolated duration spikes.
-A persistent slowdown (e.g., thermal throttling), however, could raise both the base duration and the condition factor, causing their product to overestimate the stage duration.
-To limit this effect, \(\ourtool\) first normalizes each new measured duration \(t_i(\stage)\) by dividing it by the condition factor in effect before the current draft completion.
-In the second capture, this factor is still 1.0, so the updated base duration of \(\stage_1\) is 330~ms (\(=(300+360/1.0)/2\)).
-Combining this base duration with the updated condition factor of 1.1 yields a stage estimate of 363~ms (\(=330\times1.1\)) for the third capture.
+After each subsequent draft sequence completes, \(\ourtool\) first updates the base duration of each executed stage as the cumulative average of its measured durations, dampening isolated duration spikes as measurements accumulate.
+For example, in Table~\ref{tab:estimation-example}, \(\stage_1\) takes 360~ms in the second capture, raising its base duration from 300~ms to 330~ms (\(=(300+360)/2\)).
+\(\ourtool\) then computes the condition factor using the ratio of each stage's measured duration to its previous base duration, which expresses the changes of stages with different processing times on a common scale.
+For \(\stage_1\), this ratio is 1.2 (\(=360/300\)), and those of \(\stage_2\), \(\stage_3\), \(\stage_4\), and \(\stage_m\) are 1.2, 1.0, 0.8, and 1.1, respectively.
+\(\ourtool\) then sets the condition factor to the median of these ratios, 1.1, limiting the influence of outliers.
+The estimate for \(\stage_1\) in the third capture is therefore 363~ms (\(=330\times1.1\)).
 
 From these stage estimates, \(\ourtool\) derives a sequence estimate for each remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) of capture \(i\).
-The sequence estimate \(\hat P(S_{i,j})\) is the sum of the estimates of its stages.
-For the third capture in Table~\ref{tab:estimation-example}, summing all five stage estimates gives \(\hat P(S_{3,1})=869\)~ms (\(=363+121+55+99+231\)), and summing those of \(\stage_4\) and \(\stage_m\) gives \(\hat P(S_{3,4})=330\)~ms (\(=99+231\)).
-In this way, \(\ourtool\) produces stage and sequence estimates that reflect the runtime conditions observed in the most recently completed capture.
+The sequence estimate \(\hat P(S_{i,j})\) is the sum of the estimates of the remaining stages, from \(\stage_j\) through the mandatory stage \(\stage_m\).
+For example, for the third capture in Table~\ref{tab:estimation-example}, the sequence estimate of \(S_{3,1}\) is 869~ms (\(=363+121+55+99+231\)), and that of \(S_{3,4}=(\stage_4,\stage_m)\) is 330~ms (\(=99+231\)).
+In this way, \(\ourtool\) provides both \(\Admit\) and \(\Pacing\) with stage and sequence estimates that reflect the runtime conditions observed in the most recently completed capture.
 
 \input{tables/tab_online_estimation_example.tex}
 
