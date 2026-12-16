@@ -5,7 +5,7 @@ Both \(\Admit\) and \(\Pacing\) rely on estimates of how long each stage and eac
 Because draft processing time varies across devices and runtime conditions, \(\ourtool\) computes these estimates online from the duration history \(\data\) collected during the current camera session.
 Specifically, \(\ourtool\) maintains a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
 The base duration serves as a stable timing reference, while the condition factor reflects recent changes in processing time across stages.
-Table~\ref{tab:estimation-example} illustrates how \(\ourtool\) updates these values after each of the first two draft sequences completes and uses them to estimate stage durations for the next capture.
+Table~\ref{tab:estimation-example} illustrates how \(\ourtool\) uses measurements from the first two captures to estimate stage durations for the third.
 
 \(\ourtool\) initializes the stage estimates using measurements from the first completed draft sequence.
 In Table~\ref{tab:estimation-example}, for example, it sets the initial base duration of \(\stage_1\) to the first measured duration \(t_1(\stage_1)=300\)~ms.
@@ -22,8 +22,7 @@ The estimate for \(\stage_1\) in the third capture is therefore 363~ms (\(=330\t
 
 From these stage estimates, \(\ourtool\) derives a sequence estimate for each remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) of capture \(i\).
 The sequence estimate \(\hat P(S_{i,j})\) is the sum of the estimates of the remaining stages, from \(\stage_j\) through the mandatory stage \(\stage_m\).
-For example, for the third capture in Table~\ref{tab:estimation-example}, the sequence estimate of \(S_{3,1}\) is 869~ms (\(=363+121+55+99+231\)), and that of \(S_{3,4}=(\stage_4,\stage_m)\) is 330~ms (\(=99+231\)).
+For the third capture in Table~\ref{tab:estimation-example}, the full sequence estimate is \(\hat P(S_{3,1})=869\)~ms (\(=363+121+55+99+231\)), and that for \((\stage_4,\stage_m)\) is \(\hat P(S_{3,4})=330\)~ms (\(=99+231\)).
 In this way, \(\ourtool\) provides both \(\Admit\) and \(\Pacing\) with stage and sequence estimates that reflect the runtime conditions observed in the most recently completed capture.
 
 \input{tables/tab_online_estimation_example.tex}
-

@@ -13,7 +13,7 @@ Formally, \(\Admit\) (Algorithm~\ref{alg:overview}, line~\ref{alg:ov:admission})
 \end{equation*}
 Here, the condition \(\hat P(S_{i,j})=0\) indicates a \emph{cold start}, in which no draft sequence has yet completed in the current camera session.
 In this case, \(\Admit\) admits every optional stage to collect initial measurements.
-This admission assumes that each configuration can complete an isolated first capture within the Capture Timeout, which pre-release validation enforces (Section~\ref{sec:release-process}).
+This execution assumes that each configuration can complete an isolated first capture within the Capture Timeout, which pre-release validation enforces (Section~\ref{sec:release-process}).
 
 \input{tables/tab_calibration_example.tex}
 
@@ -27,17 +27,17 @@ After each draft sequence completes, \(\Admit\) first computes a \emph{residual 
 Here, \(\hat p(\stage_k)\) is the stage estimate made before execution.
 The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage_k)\) exceeds it.
 A stage that finishes faster than estimated therefore cannot offset another stage's overrun, ensuring \(\phi(S_{i,j})\geq1\).
-For example, for the second capture in Table~\ref{tab:estimation-example}, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
+In the second capture of Table~\ref{tab:estimation-example}, for example, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
 As shown in Table~\ref{tab:calibration-example}(a), these overruns sum to 100~ms against a sequence estimate of 750~ms, and the residual factor \(\phi(S_{2,1})\) is therefore 1.13 (\(=(750+100)/750\)).
 
 \(\Admit\) keeps these residual factors in weighted histories, one for each sequence of stages.
 When a draft sequence yields new factors, \(\Admit\) multiplies all existing history weights by a decay factor of \(0.9\) to emphasize recent overruns.
 It then adds each new factor to its history with unit weight.
 We selected this decay factor at the knee of the trade-off between how often the actual duration exceeds \(U\) and by how much.
-For instance, in Table~\ref{tab:calibration-example}(a), the five captures execute the same stages, so their factors share one history with weights from \(0.9^4\) to 1.
+In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same stages, so their factors share one history with weights from \(0.9^4\) to 1.
 
 From each history, \(\Admit\) then selects the weighted \(\tau\)-quantile of its residual factors.
-It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}:
+It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}.
 \[
   n_{\mathrm{eff}}
   =\frac{(\sum w)^2}{\sum w^2},
@@ -67,4 +67,3 @@ When an admitted stage starts, \(\ourtool\) therefore sets a watchdog that trigg
 where \(S_{i,m}=(\stage_m)\), so \(U(S_{i,m})\) reserves time for mandatory encoding and saving.
 Fallback encodes and saves the preserved original input on a separate thread while the admitted stage continues running.
 Queued draft sequences also skip optional processing until the draft queue drains, reducing the risk that an overrun propagates to subsequent captures.
-In this way, \(\Admit\) retains optional stages while the capture can still meet its deadline, and the watchdog protects that deadline when an admitted stage overruns.
