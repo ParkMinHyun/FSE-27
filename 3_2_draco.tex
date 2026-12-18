@@ -1,0 +1,223 @@
+\subsection{\ourtool}
+\label{sec:workflow}
+
+\input{figures/alg_overview.tex}
+
+Algorithm~\ref{alg:overview} details how \(\ourtool\) processes consecutive capture requests.
+The algorithm takes shutter inputs for captures \(1,\ldots,N\) and returns the corresponding draft images \(\mathit{draft}_1,\ldots,\mathit{draft}_N\).
+At line~\ref{alg:ov:configure}, the algorithm sets \(\stages\) to the configured draft stages \(\myset{\stage_1,\ldots,\stage_m}\) shared by consecutive captures.
+Here, \(\stage_m\) denotes the mandatory final stage that performs encoding and saving to produce the draft image.
+To allow \(\Admit\) to evaluate the optional stages at runtime, we bypass the static thermal guard that would otherwise exclude them at overheat level~4 or higher (Section~\ref{sec:guard-limit}).
+The algorithm also initializes the duration history \(\data\) as an empty set of stage--duration pairs.
+
+When capture request \(i\) is accepted, \(\mathit{deadline}_i\) is set to the current time \(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
+In the original workflow, the \texttt{captureAvailable} signal from the HAL is immediately forwarded to the camera application.
+With \(\ourtool\), however, \(\Pacing\) first computes \(\mathit{delay}_i\) to control when capture \(i+1\) can be accepted (line~\ref{alg:ov:pacing}).
+Until the first draft sequence completes, \(\Pacing\) has no duration estimates and therefore returns zero delay.
+Since the delay for subsequent captures depends in part on which optional stages \(\Admit\) has disabled, we first explain how \(\Admit\) makes its decisions.
+
+The draft worker processes queued draft sequences asynchronously (line~\ref{alg:ov:async}).
+Once it dequeues the sequence for capture \(i\), it iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
+
+\myparagraph{Admission}
+Immediately before each optional stage \(\stage\), \(\ourtool\) invokes \(\Admit\) to determine whether to execute \(\stage\) (line~\ref{alg:ov:admission}).
+To make this decision, \(\Admit\) checks whether the worker can complete the remaining draft sequence, from \(\stage\) through the mandatory stage \(\stage_m\), before \(\mathit{deadline}_i\).
+During a \emph{cold start}, however, no draft sequence has yet completed in the current camera session, so \(\Admit\) cannot estimate how long these stages will take.
+To collect the initial measurements, \(\Admit\) therefore allows all optional stages to execute for the first capture.
+We assume that each configuration can complete an isolated first capture within the Capture Timeout, as required by Samsung's pre-release validation (Section~\ref{sec:release-process}).
+
+If \(\stage\) is admitted, the draft worker executes it and measures its duration \(t_i\) (line~\ref{alg:ov:execute}).
+It then adds the pair \((\stage,t_i)\) to \(\data\) (line~\ref{alg:ov:record-optional}).
+After considering all optional stages, the draft worker executes the mandatory stage \(\stage_m\) and records its duration in the same way (lines~\ref{alg:ov:execute-mandatory}--\ref{alg:ov:record-mandatory}).
+Finally, \textsf{CompleteDraftSequence} returns the draft image \(\mathit{draft}_i\) (line~\ref{alg:ov:complete}).
+We use \(t_i(\stage)\) to denote the duration recorded for stage \(\stage\) of capture \(i\).
+
+Once the first draft sequence completes, \(\ourtool\) uses the durations recorded in \(\data\) to estimate how long each stage will take in subsequent captures.
+Because draft processing time varies across devices and runtime conditions, \(\ourtool\) updates these estimates online using only measurements from the current camera session.
+Specifically, \(\ourtool\) maintains a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
+The base duration serves as a stable timing reference, while the condition factor reflects recent changes in processing time across stages.
+Table~\ref{tab:estimation-example} illustrates how \(\ourtool\) uses measurements from the first two captures to estimate stage durations for the third.
+
+\input{tables/tab_online_estimation_example.tex}
+
+\(\ourtool\) initializes each stage's base duration to its first measured duration.
+For example, in Table~\ref{tab:estimation-example}, the initial base duration of \(\stage_1\) is \(t_1(\stage_1)=300\)~ms.
+The condition factor remains at its initial value of 1.0 because no stage has an earlier measurement for comparison.
+\(\ourtool\) computes the stage estimate \(\hat p(\stage)\) by multiplying the stage's base duration by the condition factor.
+The estimate for \(\stage_1\) in the second capture is therefore 300~ms (\(=300\times1.0\)).
+
+After each subsequent draft sequence completes, \(\ourtool\) updates the base duration of each executed stage using a cumulative average to limit the influence of isolated duration spikes.
+For example, in Table~\ref{tab:estimation-example}, \(\stage_1\) takes 360~ms in the second capture, raising its base duration from 300~ms to 330~ms (\(=(300+360)/2\)).
+
+To update the shared condition factor, \(\ourtool\) divides each executed stage's measured duration by its \emph{previous} base duration.
+These ratios express changes in the processing times of different stages on a common scale.
+For \(\stage_1\), this ratio is 1.2 (\(=360/300\)), and those of \(\stage_2\), \(\stage_3\), \(\stage_4\), and \(\stage_m\) are 1.2, 1.0, 0.8, and 1.1, respectively.
+\(\ourtool\) then sets the condition factor to the median of these ratios, 1.1, limiting the influence of outliers.
+The estimate for \(\stage_1\) in the third capture is therefore 363~ms (\(=330\times1.1\)).
+
+From these stage estimates, \(\ourtool\) derives a sequence estimate for each remaining draft sequence \(S_{i,j}=(\stage_j,\ldots,\stage_m)\) of capture \(i\).
+The sequence estimate \(\hat P(S_{i,j})\) is the sum of the estimates of the remaining stages, from \(\stage_j\) through the mandatory stage \(\stage_m\).
+For the third capture in Table~\ref{tab:estimation-example}, the full sequence estimate is \(\hat P(S_{3,1})=869\)~ms (\(=363+121+55+99+231\)), and that for \((\stage_4,\stage_m)\) is \(\hat P(S_{3,4})=330\)~ms (\(=99+231\)).
+
+Even if the sequence estimate fits within the remaining timeout budget, the draft worker may take longer than estimated and miss the deadline.
+For example, in the second capture of Table~\ref{tab:estimation-example}, the stage estimates sum to 750~ms, whereas the measured durations sum to 830~ms.
+To account for such overruns, \(\Admit\) adjusts the sequence estimate \(\hat P(S_{i,j})\) using recent duration residuals to obtain an upper estimate \(U(S_{i,j})\).
+This adjustment avoids the need to tune a safety margin for each device.
+
+\input{tables/tab_calibration_example.tex}
+
+Since the first capture provides the initial stage estimates, \(\Admit\) can measure overruns only from the second capture onward.
+Table~\ref{tab:calibration-example} illustrates how \(\Admit\) uses the overruns observed in captures 2--6 to compute the upper estimate \(U(S_{7,1})\) for the seventh capture.
+Upon completion of capture \(i\)'s draft sequence (\(i\geq 2\)), \(\Admit\) computes a \emph{residual factor} for each remaining draft sequence \(S_{i,j}\) as
+\begin{equation*}
+  \phi(S_{i,j})
+  =\frac{\sum_{\stage_k\in S_{i,j}}\max\{\hat p(\stage_k),t_i(\stage_k)\}}
+         {\sum_{\stage_k\in S_{i,j}}\hat p(\stage_k)}.
+\end{equation*}
+Here, both sums include only the stages \(\stage_k\) executed in \(S_{i,j}\), and \(\hat p(\stage_k)\) is the stage estimate made before execution.
+The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage_k)\) exceeds it.
+A stage that finishes faster than estimated therefore cannot offset another stage's overrun, ensuring \(\phi(S_{i,j})\geq1\).
+In the second capture of Table~\ref{tab:estimation-example}, for example, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
+Although the full sequence exceeds its estimate by 80~ms, the stage overruns sum to 100~ms.
+As shown in Table~\ref{tab:calibration-example}(a), the residual factor \(\phi(S_{2,1})\) is therefore 1.13 (\(=(750+100)/750\)).
+
+\(\Admit\) maintains a separate weighted history of residual factors for each sequence of executed stages.
+To emphasize recent overruns, \(\Admit\) multiplies all existing history weights by a decay factor of \(0.9\) whenever a draft sequence yields new factors.
+It then adds each new factor to its history with unit weight.
+We selected this decay factor at the knee of the trade-off between how often the actual duration exceeds \(U\) and by how much.
+In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same stages, so their factors share one history with weights from \(0.9^4\) to 1.
+
+To determine how much to increase the sequence estimate, \(\Admit\) selects the weighted \(\tau\)-quantile of the residual factors in the corresponding history.
+It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}.
+\[
+  n_{\mathrm{eff}}
+  =\frac{(\sum w)^2}{\sum w^2},
+  \qquad
+  \tau=\frac{n_{\mathrm{eff}}}{n_{\mathrm{eff}}+1}.
+\]
+Intuitively, the maximum of \(n\) i.i.d. continuous samples has an expected CDF position of \(n/(n+1)\)~\cite{david-order-statistics}, and \(\tau\) applies this position with \(n_{\mathrm{eff}}\) in place of \(n\).
+This choice avoids a separately tuned quantile level.
+For the seventh capture in Table~\ref{tab:calibration-example}, the five weights give \(n_{\mathrm{eff}}=4.89\), and the quantile level is therefore 0.83 (\(=4.89/5.89\)).
+
+To find the weighted \(\tau\)-quantile, \(\Admit\) sorts the residual factors of the history in ascending order.
+It then computes the \emph{weighted CDF} of each factor, the cumulative weight up to that factor divided by the total weight.
+\(\Admit\) selects as \(\phi_\tau(S_{i,j})\) the first factor whose weighted CDF is at least \(\tau\).
+For example, in Table~\ref{tab:calibration-example}(b), the weighted CDF increases from 0.60 to 0.84 at the residual factor of the sixth capture.
+Since \(0.60<0.83\leq0.84\), \(\Admit\) selects this factor, i.e., \(\phi_\tau(S_{7,1})=1.10\).
+Finally, \(\Admit\) multiplies the sequence estimate by this factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
+For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate is therefore 946~ms (\(=860\times1.10\)).
+
+At line~\ref{alg:ov:admission} of Algorithm~\ref{alg:overview}, \(\Admit\) compares the upper estimate with the capture's remaining timeout budget.
+Formally, \(\Admit\) admits an optional stage \(\stage_j\) in an enabled group when
+\begin{equation*}
+  \hat P(S_{i,j})=0
+  \quad\text{or}\quad
+  U(S_{i,j})\leq \mathit{deadline}_i-\textsf{Now}().
+\end{equation*}
+The first condition corresponds to the cold start described above.
+The second condition allows \(\stage_1\) to execute in the seventh capture of Table~\ref{tab:calibration-example} if at least 946~ms remain before the deadline.
+When the upper estimate exceeds the remaining timeout budget, \(\Admit\) skips the optional stage and disables its group, \(M\) or \(S\).
+The group remains disabled until the draft queue drains, preventing its visual effects from switching on and off across consecutive draft images.
+
+An admitted stage may still run longer than estimated, and it cannot be canceled once it enters native image processing.
+To reserve enough time for mandatory encoding and saving, \(\ourtool\) sets a watchdog when the admitted stage starts.
+The watchdog triggers fallback if the stage has not completed within the watchdog budget
+\begin{equation*}
+  W_{i,j}=\max\{0,\mathit{deadline}_i-\textsf{Now}()-U(S_{i,m})\},
+\end{equation*}
+where \(S_{i,m}=(\stage_m)\) denotes the sequence consisting only of the mandatory stage.
+Fallback encodes and saves the preserved original input on a separate thread while the admitted stage continues running.
+Queued draft sequences also skip optional processing until the draft queue drains, reducing the risk that an overrun propagates to subsequent captures.
+
+\myparagraph{Pacing}
+We now return to line~\ref{alg:ov:pacing} of Algorithm~\ref{alg:overview}, where \(\Pacing\) determines how long to delay delivery of \texttt{captureAvailable} for capture \(i\).
+The goal of \(\Pacing\) is to limit queue growth while minimizing delays between consecutive captures.
+To achieve this, \(\Pacing\) estimates the draft workload that would result from accepting capture \(i+1\) immediately.
+Since \(\Admit\) has yet to evaluate the optional stages of capture \(i\), \(\Pacing\) uses the latest duration estimates from completed draft sequences and excludes optional stages already disabled by \(\Admit\).
+
+\(\Pacing\) returns zero delay if the draft queue is empty or no draft sequence has completed.
+Otherwise, it compares the projected draft workload with the remaining timeout budget of the most recently enqueued capture.
+The resulting delay can be expressed in simplified form as
+\begin{equation*}
+  \mathit{delay}_i
+  =
+  \left\lceil
+    \frac{
+      \max\{0,\hat B_i+2\hat R-T_{\mathrm{queue}}\}
+    }{2}
+  \right\rceil.
+\end{equation*}
+Here, the delay depends on the estimated backlog \(\hat B_i\), the time reserved per capture \(\hat R\), and the remaining timeout budget \(T_{\mathrm{queue}}\).
+
+First, the estimated backlog \(\hat B_i\) represents the time needed to drain draft work from earlier captures.
+At each pacing decision, \(\Pacing\) computes this backlog as
+\begin{equation*}
+  \hat B_i
+  =
+  \max\{0,\hat t_{\mathrm{drain}}-\textsf{Now}()\},
+\end{equation*}
+where \(\hat t_{\mathrm{drain}}\) is the estimated time at which the draft worker will finish processing these captures.
+\(\Pacing\) updates this estimate after each pacing decision and at each draft completion, as shown in Equations~\eqref{eq:clock-update} and~\eqref{eq:clock-rebase}, respectively.
+
+Second, \(\Pacing\) reserves time for both the current capture \(i\) and the next capture \(i+1\) enabled by \texttt{captureAvailable}.
+Because \(\hat B_i\) does not yet include draft work for either capture, \(\Pacing\) adds \(\hat R\) for each, giving the projected workload \(\hat B_i+2\hat R\).
+\(\Pacing\) computes the reserve as
+\begin{equation*}
+  \hat R
+  =
+  \hat P(S^{\mathrm{adm}}_{i,1})
+  +
+  \max\{0,C_\tau-\hat P(S_{i,1})\},
+\end{equation*}
+where \(S^{\mathrm{adm}}_{i,1}\) is the subsequence of the configured sequence \(S_{i,1}\) that excludes optional stages disabled by \(\Admit\).
+Thus, the first term estimates the processing time of the stages that remain enabled.
+
+The second term reserves additional time because thermal throttling may worsen by the time the worker starts processing captures \(i\) and \(i+1\).
+Here, \(C_\tau\) is the weighted \(\tau\)-quantile of the measured durations of completed draft sequences.
+To compute \(C_\tau\), \(\Pacing\) uses the same decay factor and the same rule for determining \(\tau\) as \(\Admit\) uses for residual factors.
+With all configured stages enabled, the first term \(\hat P(S^{\mathrm{adm}}_{i,1})\) equals \(\hat P(S_{i,1})\), so the reserve simplifies to \(\max\{C_\tau,\hat P(S_{i,1})\}\).
+When \(\Admit\) disables an optional group, only the first term excludes its stages.
+Using the full sequence estimate in the second term prevents \(\Pacing\) from adding back the processing time saved by skipping those stages.
+
+Third, \(\Pacing\) needs a timeout budget against which to compare the projected workload \(\hat B_i+2\hat R\).
+Since the timeout clock for capture \(i+1\) starts only when its request is accepted, \(\Pacing\) uses the remaining timeout budget \(T_{\mathrm{queue}}\) of the most recently enqueued capture.
+For simplicity, Algorithm~\ref{alg:overview} assumes that the most recently enqueued draft sequence belongs to capture~\({i-1}\) and uses \(\mathit{deadline}_{i-1}\) to compute \(T_{\mathrm{queue}}\).
+Under parallel capture, however, the camera may accept several capture requests before their draft sequences enter the queue.
+\(\Pacing\) may therefore use the deadline of an earlier capture, such as \(\mathit{deadline}_{i-2}\) or \(\mathit{deadline}_{i-3}\).
+
+When the projected workload exceeds \(T_{\mathrm{queue}}\), \(\Pacing\) delays the signal by half of the excess, rounded up to the nearest millisecond.
+This heuristic limits the delay between consecutive captures while giving the draft worker time to process pending work.
+If the remaining timeout budget is still insufficient when the worker reaches an optional stage, \(\Admit\) can skip that stage.
+
+In the parallel capture workflow, the pacing decision for capture \(i+1\) may occur before capture \(i\)'s draft sequence is enqueued.
+\(\Pacing\) therefore provisionally extends \(\hat t_{\mathrm{drain}}\) after computing \(\mathit{delay}_i\) to include this work in subsequent delay calculations.
+It uses the sequence estimate \(\hat P(S^{\mathrm{adm}}_{i,1})\) from the most recent draft completion to update \(\hat t_{\mathrm{drain}}\) as follows.
+\begin{equation}
+  \hat t_{\mathrm{drain}}
+  \gets
+  \max\{\hat t_{\mathrm{drain}},\textsf{Now}()+\mathit{delay}_i\}
+  +\lceil\hat P(S^{\mathrm{adm}}_{i,1})\rceil.
+  \label{eq:clock-update}
+\end{equation}
+The \(\max\) term accounts for the possibility that capture \(i\)'s draft sequence has not started by the time the signal is delivered.
+Even if the worker finishes all earlier captures before then, the forecast still includes the estimated processing time of capture \(i\).
+
+As draft sequences complete, both the stage estimates and the set of enabled optional stages may change.
+To account for these changes, \(\Pacing\) rebases \(\hat t_{\mathrm{drain}}\) at each draft completion using the updated sequence estimate \(\hat P(S^{\mathrm{adm}}_{i,1})\) as follows.
+\begin{equation}
+  \hat t_{\mathrm{drain}}
+  \gets
+  \textsf{Now}()
+  +\left\lceil
+    N_{\mathrm{pend}}\cdot\hat P(S^{\mathrm{adm}}_{i,1})
+  \right\rceil.
+  \label{eq:clock-rebase}
+\end{equation}
+Here, \(N_{\mathrm{pend}}\) is the number of captures for which \(\Pacing\) has computed the delay but the draft worker has yet to start the corresponding sequence.
+\(\Pacing\) increments this count after each pacing decision and decrements it when the corresponding draft sequence starts.
+All pending captures share the configured draft stages \(\stages\), which cannot change until the draft queue drains.
+Thus, \(\Pacing\) can use the same updated sequence estimate for all pending captures.
+
+At line~\ref{alg:ov:wait}, \(\ourtool\) waits \(\mathit{delay}_i\) milliseconds before forwarding \texttt{captureAvailable} to the camera application.
+This delay does not block the draft worker, which processes queued sequences asynchronously (lines~\ref{alg:ov:async}--\ref{alg:ov:complete}).
+Finally, Algorithm~\ref{alg:overview} returns the draft images for all \(N\) captures (line~\ref{alg:ov:return}).
