@@ -18,14 +18,14 @@ This execution assumes that each configuration can complete an isolated first ca
 \input{tables/tab_calibration_example.tex}
 
 Table~\ref{tab:calibration-example} illustrates how \(\Admit\) computes the upper estimate \(U(S_{7,1})\) from the second through sixth captures, as the first capture has no stage estimates.
-After each draft sequence completes, \(\Admit\) first computes a \emph{residual factor} for each of its remaining draft sequences \(S_{i,j}\), using the stages \(\stage_k\) executed in that sequence:
+After each draft sequence completes, \(\Admit\) first computes a \emph{residual factor} for each of its remaining draft sequences \(S_{i,j}\), using the stages \(\stage\) executed in that sequence:
 \begin{equation*}
   \phi(S_{i,j})
-  =\frac{\sum_{\stage_k\in S_{i,j}}\max\{\hat p(\stage_k),t_i(\stage_k)\}}
-         {\sum_{\stage_k\in S_{i,j}}\hat p(\stage_k)}.
+  =\frac{\sum_{\stage\in S_{i,j}}\max\{\hat p(\stage),t_i(\stage)\}}
+         {\sum_{\stage\in S_{i,j}}\hat p(\stage)}.
 \end{equation*}
-Here, \(\hat p(\stage_k)\) is the stage estimate made before execution.
-The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage_k)\) exceeds it.
+Here, \(\hat p(\stage)\) is the stage estimate made before execution.
+The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage)\) exceeds it.
 A stage that finishes faster than estimated therefore cannot offset another stage's overrun, ensuring \(\phi(S_{i,j})\geq1\).
 In the second capture of Table~\ref{tab:estimation-example}, for example, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
 As shown in Table~\ref{tab:calibration-example}(a), these overruns sum to 100~ms against a sequence estimate of 750~ms, and the residual factor \(\phi(S_{2,1})\) is therefore 1.13 (\(=(750+100)/750\)).
@@ -34,7 +34,7 @@ As shown in Table~\ref{tab:calibration-example}(a), these overruns sum to 100~ms
 When a draft sequence yields new factors, \(\Admit\) multiplies all existing history weights by a decay factor of \(0.9\) to emphasize recent overruns.
 It then adds each new factor to its history with unit weight.
 We selected this decay factor at the knee of the trade-off between how often the actual duration exceeds \(U\) and by how much.
-In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same stages, so their factors share one history with weights from \(0.9^4\) to 1.
+In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same sequence of stages, so their factors share one history with weights from \(0.9^4\) to 1.
 
 From each history, \(\Admit\) then selects the weighted \(\tau\)-quantile of its residual factors.
 It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}.
@@ -44,16 +44,16 @@ It determines the quantile level \(\tau\) from the Kish effective sample size \(
   \qquad
   \tau=\frac{n_{\mathrm{eff}}}{n_{\mathrm{eff}}+1}.
 \]
-Intuitively, the maximum of \(n\) i.i.d. continuous samples has an expected CDF position of \(n/(n+1)\)~\cite{david-order-statistics}, and \(\tau\) applies this position with \(n_{\mathrm{eff}}\) in place of \(n\).
-This choice avoids a separately tuned quantile level.
+This choice is based on the fact that the largest of \(n\) independent samples from a continuous distribution is expected to lie at its \(n/(n+1)\) quantile~\cite{david-order-statistics}.
+\(\Admit\) applies this result to a weighted history with \(n_{\mathrm{eff}}\) in place of \(n\), without requiring a separately tuned quantile level.
 For the seventh capture in Table~\ref{tab:calibration-example}, the five weights give \(n_{\mathrm{eff}}=4.89\), and the quantile level is therefore 0.83 (\(=4.89/5.89\)).
 
 To find the weighted \(\tau\)-quantile, \(\Admit\) sorts the residual factors of the history in ascending order.
-It then computes the \emph{weighted CDF} of each factor, the cumulative weight up to that factor divided by the total weight.
+It then computes the \emph{weighted cumulative distribution function (CDF)} of each factor, the cumulative weight up to that factor divided by the total weight.
 \(\Admit\) selects as \(\phi_\tau(S_{i,j})\) the first factor whose weighted CDF is at least \(\tau\).
 For example, in Table~\ref{tab:calibration-example}(b), the weighted CDF first reaches \(\tau\) at the residual factor of the sixth capture (\(0.84\geq0.83\)), so \(\phi_\tau(S_{7,1})\) is 1.10.
-Finally, \(\Admit\) multiplies the sequence estimate by this factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
-For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate is therefore 946~ms (\(=860\times1.10\)).
+Finally, \(\Admit\) multiplies the sequence estimate by this residual factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
+For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate \(\hat U(S_{7,1})\) is therefore 946~ms (\(=860\times1.10\)).
 
 When the upper estimate exceeds the remaining timeout budget, \(\Admit\) skips the optional stage and disables its group, \(M\) or \(S\).
 The group remains disabled until the draft queue drains, preventing its visual effects from switching on and off across consecutive draft images.
