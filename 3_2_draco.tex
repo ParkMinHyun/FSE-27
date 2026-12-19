@@ -3,20 +3,19 @@
 
 \input{figures/alg_overview.tex}
 
-Algorithm~\ref{alg:overview} details how \(\ourtool\) processes consecutive capture requests.
-The algorithm takes shutter inputs for captures \(1,\ldots,N\) and returns the corresponding draft images \(\mathit{draft}_1,\ldots,\mathit{draft}_N\).
-At line~\ref{alg:ov:configure}, the algorithm sets \(\stages\) to the configured draft stages \(\myset{\stage_1,\ldots,\stage_m}\) shared by consecutive captures.
+Algorithm~\ref{alg:overview} shows how \(\ourtool\) processes \(N\) consecutive captures from shutter input to draft image generation, invoking \(\Pacing\) once per capture and \(\Admit\) before each optional stage.
+At line~\ref{alg:ov:configure}, the algorithm initializes \(\stages\) to the set of draft stages \(\myset{\stage_1,\ldots,\stage_m}\) configured for all \(N\) captures.
 Here, \(\stage_m\) denotes the mandatory final stage that performs encoding and saving to produce the draft image.
-To allow \(\Admit\) to evaluate the optional stages at runtime, we bypass the static thermal guard that would otherwise exclude them at overheat level~4 or higher (Section~\ref{sec:guard-limit}).
 The algorithm also initializes the duration history \(\data\) as an empty set of stage--duration pairs.
 
 When capture request \(i\) is accepted, \(\mathit{deadline}_i\) is set to the current time \(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
 In the original workflow, the \texttt{captureAvailable} signal from the HAL is immediately forwarded to the camera application.
-With \(\ourtool\), however, \(\Pacing\) first computes \(\mathit{delay}_i\) to control when capture \(i+1\) can be accepted (line~\ref{alg:ov:pacing}).
-Until the first draft sequence completes, \(\Pacing\) has no duration estimates and therefore returns zero delay.
-Since the delay for subsequent captures depends in part on which optional stages \(\Admit\) has disabled, we first explain how \(\Admit\) makes its decisions.
-
-The draft worker processes queued draft sequences asynchronously (line~\ref{alg:ov:async}).
+With \(\ourtool\), however, \(\Pacing\) first determines how long to delay the signal.
+To compute \(\mathit{delay}_i\), \(\Pacing\) takes as input the duration history \(\data\) and the capture deadline for the last sequence added to the draft queue.
+In the example at line~\ref{alg:ov:pacing}, \(\Pacing\) estimates the draft workload from \(\data\) and compares it with the time remaining until \(\mathit{deadline}_{i-1}\).
+Duration estimates become available only after the first draft sequence completes.
+\(\Pacing\) therefore returns zero delay, allowing capture \(i+1\) to be accepted immediately (line~\ref{alg:ov:wait}).
+Regardless of the delay, the draft worker processes queued sequences asynchronously in capture order (line~\ref{alg:ov:async}).
 Once it dequeues the sequence for capture \(i\), it iterates over the optional stages in \(\stages\) (line~\ref{alg:ov:optional}).
 
 \myparagraph{Admission}
@@ -71,11 +70,11 @@ Table~\ref{tab:calibration-example} illustrates how \(\Admit\) uses the overruns
 Upon completion of capture \(i\)'s draft sequence (\(i\geq 2\)), \(\Admit\) computes a \emph{residual factor} for each remaining draft sequence \(S_{i,j}\) as
 \begin{equation*}
   \phi(S_{i,j})
-  =\frac{\sum_{\stage_k\in S_{i,j}}\max\{\hat p(\stage_k),t_i(\stage_k)\}}
-         {\sum_{\stage_k\in S_{i,j}}\hat p(\stage_k)}.
+  =\frac{\sum_{\stage\in S_{i,j}}\max\{\hat p(\stage),t_i(\stage)\}}
+         {\sum_{\stage\in S_{i,j}}\hat p(\stage)}.
 \end{equation*}
-Here, both sums include only the stages \(\stage_k\) executed in \(S_{i,j}\), and \(\hat p(\stage_k)\) is the stage estimate made before execution.
-The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage_k)\) exceeds it.
+Here, both sums include only the stages \(\stage\) executed in \(S_{i,j}\), and \(\hat p(\stage)\) is the stage estimate made before execution.
+The per-stage maximum adds to this estimate only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage)\) exceeds it.
 A stage that finishes faster than estimated therefore cannot offset another stage's overrun, ensuring \(\phi(S_{i,j})\geq1\).
 In the second capture of Table~\ref{tab:estimation-example}, for example, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
 Although the full sequence exceeds its estimate by 80~ms, the stage overruns sum to 100~ms.
@@ -85,7 +84,7 @@ As shown in Table~\ref{tab:calibration-example}(a), the residual factor \(\phi(S
 To emphasize recent overruns, \(\Admit\) multiplies all existing history weights by a decay factor of \(0.9\) whenever a draft sequence yields new factors.
 It then adds each new factor to its history with unit weight.
 We selected this decay factor at the knee of the trade-off between how often the actual duration exceeds \(U\) and by how much.
-In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same stages, so their factors share one history with weights from \(0.9^4\) to 1.
+In Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same sequence of stages, so their factors share one history with weights from \(0.9^4\) to 1.
 
 To determine how much to increase the sequence estimate, \(\Admit\) selects the weighted \(\tau\)-quantile of the residual factors in the corresponding history.
 It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}.
@@ -95,17 +94,17 @@ It determines the quantile level \(\tau\) from the Kish effective sample size \(
   \qquad
   \tau=\frac{n_{\mathrm{eff}}}{n_{\mathrm{eff}}+1}.
 \]
-Intuitively, the maximum of \(n\) i.i.d. continuous samples has an expected CDF position of \(n/(n+1)\)~\cite{david-order-statistics}, and \(\tau\) applies this position with \(n_{\mathrm{eff}}\) in place of \(n\).
-This choice avoids a separately tuned quantile level.
+This choice is based on the fact that the largest of \(n\) independent samples from a continuous distribution is expected to lie at its \(n/(n+1)\) quantile~\cite{david-order-statistics}.
+\(\Admit\) applies this result to a weighted history with \(n_{\mathrm{eff}}\) in place of \(n\), without requiring a separately tuned quantile level.
 For the seventh capture in Table~\ref{tab:calibration-example}, the five weights give \(n_{\mathrm{eff}}=4.89\), and the quantile level is therefore 0.83 (\(=4.89/5.89\)).
 
 To find the weighted \(\tau\)-quantile, \(\Admit\) sorts the residual factors of the history in ascending order.
-It then computes the \emph{weighted CDF} of each factor, the cumulative weight up to that factor divided by the total weight.
+It then computes the \emph{weighted cumulative distribution function (CDF)} of each factor, the cumulative weight up to that factor divided by the total weight.
 \(\Admit\) selects as \(\phi_\tau(S_{i,j})\) the first factor whose weighted CDF is at least \(\tau\).
 For example, in Table~\ref{tab:calibration-example}(b), the weighted CDF increases from 0.60 to 0.84 at the residual factor of the sixth capture.
 Since \(0.60<0.83\leq0.84\), \(\Admit\) selects this factor, i.e., \(\phi_\tau(S_{7,1})=1.10\).
-Finally, \(\Admit\) multiplies the sequence estimate by this factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
-For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate is therefore 946~ms (\(=860\times1.10\)).
+Finally, \(\Admit\) multiplies the sequence estimate by this residual factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
+For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate \(U(S_{7,1})\) is therefore 946~ms (\(=860\times1.10\)).
 
 At line~\ref{alg:ov:admission} of Algorithm~\ref{alg:overview}, \(\Admit\) compares the upper estimate with the capture's remaining timeout budget.
 Formally, \(\Admit\) admits an optional stage \(\stage_j\) in an enabled group when
@@ -167,15 +166,15 @@ Because \(\hat B_i\) does not yet include draft work for either capture, \(\Paci
   =
   \hat P(S^{\mathrm{adm}}_{i,1})
   +
-  \max\{0,C_\tau-\hat P(S_{i,1})\},
+  \max\{0,P_\tau(S_{i,1})-\hat P(S_{i,1})\},
 \end{equation*}
 where \(S^{\mathrm{adm}}_{i,1}\) is the subsequence of the configured sequence \(S_{i,1}\) that excludes optional stages disabled by \(\Admit\).
 Thus, the first term estimates the processing time of the stages that remain enabled.
 
 The second term reserves additional time because thermal throttling may worsen by the time the worker starts processing captures \(i\) and \(i+1\).
-Here, \(C_\tau\) is the weighted \(\tau\)-quantile of the measured durations of completed draft sequences.
-To compute \(C_\tau\), \(\Pacing\) uses the same decay factor and the same rule for determining \(\tau\) as \(\Admit\) uses for residual factors.
-With all configured stages enabled, the first term \(\hat P(S^{\mathrm{adm}}_{i,1})\) equals \(\hat P(S_{i,1})\), so the reserve simplifies to \(\max\{C_\tau,\hat P(S_{i,1})\}\).
+Here, \(P_\tau(S_{i,1})\) is the weighted \(\tau\)-quantile of the measured durations of completed draft sequences.
+To compute \(P_\tau(S_{i,1})\), \(\Pacing\) uses the same decay factor and the same rule for determining \(\tau\) as \(\Admit\) uses for residual factors.
+With all configured stages enabled, the first term \(\hat P(S^{\mathrm{adm}}_{i,1})\) equals \(\hat P(S_{i,1})\), so the reserve simplifies to \(\max\{P_\tau(S_{i,1}),\hat P(S_{i,1})\}\).
 When \(\Admit\) disables an optional group, only the first term excludes its stages.
 Using the full sequence estimate in the second term prevents \(\Pacing\) from adding back the processing time saved by skipping those stages.
 
