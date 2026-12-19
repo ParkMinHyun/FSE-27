@@ -36,13 +36,13 @@ Because \(\hat B_i\) does not yet include draft work for either capture, \(\Paci
   =
   \hat P(S^{\mathrm{adm}}_{i,1})
   +
-  \max\{0,C_\tau-\hat P(S_{i,1})\},
+  \max\{0,P_\tau(S_{i,1})-\hat P(S_{i,1})\},
 \end{equation*}
-where \(S^{\mathrm{adm}}_{i,1}\) is the subsequence of the configured sequence \(S_{i,1}\) excluding optional work disabled by \(\Admit\), and \(C_\tau\) is the weighted \(\tau\)-quantile of completed draft-sequence durations.
+where \(S^{\mathrm{adm}}_{i,1}\) is the subsequence of the configured sequence \(S_{i,1}\) excluding optional work disabled by \(\Admit\), and \(P_\tau(S_{i,1})\) is the weighted \(\tau\)-quantile of the measured durations of completed draft sequences.
 \(\Pacing\) applies the same decay factor and determines \(\tau\) using the same effective-sample-size-based rule as \(\Admit\) does for residual factors in Section~\ref{sec:admission}.
-The second term \(\max\{0,C_\tau-\hat P(S_{i,1})\}\) adds empirical headroom because the draft sequences of captures \(i\) and \(i+1\) execute after the existing backlog and may encounter further thermal throttling.
-With all configured stages enabled, the first term \(\hat P(S^{\mathrm{adm}}_{i,1})\) equals \(\hat P(S_{i,1})\), so the reserve simplifies to \(\max\{C_\tau,\hat P(S_{i,1})\}\).
-After \(\Admit\) disables optional work, \(\Pacing\) adds the positive excess of \(C_\tau\) over \(\hat P(S_{i,1})\) as headroom to the sequence estimate \(\hat P(S^{\mathrm{adm}}_{i,1})\).
+The second term \(\max\{0,P_\tau(S_{i,1})-\hat P(S_{i,1})\}\) adds empirical headroom because the draft sequences of captures \(i\) and \(i+1\) execute after the existing backlog and may encounter further thermal throttling.
+With all configured stages enabled, the first term \(\hat P(S^{\mathrm{adm}}_{i,1})\) equals \(\hat P(S_{i,1})\), so the reserve simplifies to \(\max\{P_\tau(S_{i,1}),\hat P(S_{i,1})\}\).
+After \(\Admit\) disables optional work, \(\Pacing\) adds the positive excess of \(P_\tau(S_{i,1})\) over \(\hat P(S_{i,1})\) as headroom to the sequence estimate \(\hat P(S^{\mathrm{adm}}_{i,1})\).
 
 Third, \(T_{\mathrm{queue}}\) denotes the remaining timeout budget of the most recently enqueued capture in the draft queue.
 Because capture \(i+1\)'s timeout clock has not yet started at the pacing decision, \(\Pacing\) uses \(T_{\mathrm{queue}}\) as a queue-level budget for the projected workload \(\hat B_i+2\hat R\).
