@@ -4,34 +4,26 @@
 \input{figures/alg_overview.tex}
 
 Algorithm~\ref{alg:overview} details how \(\ourtool\) processes consecutive capture requests.
-The algorithm takes shutter inputs for captures \(1,\ldots,N\) and returns the corresponding draft images \(\mathit{draft}_1,\ldots,\mathit{draft}_N\).
-At line~\ref{alg:ov:configure}, the algorithm initializes \(\stages\) to the set of draft stages \(\myset{\stage_1,\ldots,\stage_m}\) configured for all \(N\) captures.
-Here, \(\stage_m\) denotes the mandatory final stage that performs encoding and saving to produce the draft image, while the preceding stages are optional.
-The algorithm also initializes the duration history \(\data\) as an empty set of stage--duration pairs.
+The algorithm takes shutter inputs for captures \(1,\ldots,N\) and returns the corresponding draft images
+\(\mathit{draft}_1,\ldots,\mathit{draft}_N\). At line~\ref{alg:ov:configure}, the algorithm initializes
+\(\stages\) to the set of draft stages \(\myset{\stage_1,\ldots,\stage_m}\) shared by all \(N\) captures.
+Here, \(\stage_m\) denotes the mandatory final stage that performs encoding and saving, while the preceding stages  (e.g., filter and watermark processing) are optional. The algorithm also initializes the duration history \(\data\) as an empty set of pairs, each consisting of a stage and its measured execution time.
 
-When capture request \(i\) is accepted, \(\mathit{deadline}_i\) is set to the current time \(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
-In the original workflow, the \texttt{captureAvailable} signal from the HAL is immediately forwarded to the camera application.
-With \(\ourtool\), however, \(\Pacing\) computes \(\mathit{delay}_i\), the time to wait before forwarding the signal (line~\ref{alg:ov:pacing}).
-To compute this delay, \(\Pacing\) takes as input the duration history \(\data\) and the deadline of the most recently enqueued capture.
-For simplicity, Algorithm~\ref{alg:overview} assumes that this is capture \(i-1\) and thus uses \(\mathit{deadline}_{i-1}\).
-Until the first draft sequence completes, \(\Pacing\) has no duration estimates and therefore returns zero delay, allowing capture \(i+1\) to be accepted immediately (line~\ref{alg:ov:wait}).
+When capture request \(i\) is accepted, the algorithm sets its deadline \(\mathit{deadline}_i\) to the current time
+\(\textsf{Now}()\) plus the fixed timeout duration \(\eta_{\mathrm{timeout}}\) (line~\ref{alg:ov:timeout}).
+In practice, \(\eta_{\mathrm{timeout}}\) is set to 8 seconds. The \(\Pacing\) procedure then computes \(\mathit{delay}_i\), the time to wait before forwarding the \texttt{captureAvailable} signal (line~\ref{alg:ov:pacing}).
+To compute this delay, \(\Pacing\) uses the duration history \(\data\) and the deadline \(\mathit{deadline}_{i-1}\) of
+the most recently enqueued capture. Until the first draft sequence completes, \(\Pacing\) returns zero delay due to the lack of duration estimates, allowing the next capture to be accepted without additional delay (line~\ref{alg:ov:wait}).
 
-Regardless of the pacing delay, the camera prepares and enqueues the draft sequence for capture \(i\).
-The draft worker asynchronously processes the queued sequences in capture order to produce the corresponding draft images (lines~\ref{alg:ov:async}--\ref{alg:ov:complete}).
-When the draft worker reaches an optional stage \(\stage\) in the sequence, \(\ourtool\) invokes \(\Admit\) to determine whether to execute \(\stage\) (lines~\ref{alg:ov:optional}--\ref{alg:ov:admission}).
-To allow \(\Admit\) to make this decision at runtime, we bypass the static thermal guard that would otherwise exclude optional stages at overheat level~4 or higher (Section~\ref{sec:guard-limit}).
+The camera then prepares and enqueues the draft sequence for capture \(i\). The draft worker asynchronously processes the queued sequences in capture order (lines~\ref{alg:ov:async}--\ref{alg:ov:complete}). For each optional stage \(\stage\) in the draft sequence, \(\ourtool\) invokes \(\Admit\) to determine whether to execute the stage (lines~\ref{alg:ov:stages}--\ref{alg:ov:admission}).
 
 \myparagraph{Admission}
 The goal of \(\Admit\) is to execute optional stages while meeting each capture's deadline (line~\ref{alg:ov:admission}).
-To achieve this, \(\Admit\) compares the capture's remaining timeout budget, the time left before \(\mathit{deadline}_i\), with the estimated time needed to complete the remaining draft sequence, from \(\stage\) through the final mandatory stage \(\stage_m\).
-During a \emph{cold start}, however, no draft sequence has yet completed in the current camera session, so \(\Admit\) cannot estimate how long these stages will take.
+To achieve this, \(\Admit\) estimates the time needed to complete the remaining draft sequence, from \(\stage\) through the mandatory final stage \(\stage_m\).
+This estimate relies on the duration history \(\data\), in which the draft worker records each executed stage \(\stage\), including \(\stage_m\), together with its measured duration \(t_i\) (lines~\ref{alg:ov:execute}--\ref{alg:ov:record}).
+During a \emph{cold start}, however, no draft sequence has yet completed in the current camera session, so \(\Admit\) cannot estimate how long the remaining stages will take.
 To collect the initial measurements, \(\Admit\) therefore allows all optional stages to execute for the first capture.
 We assume that each configuration can complete an isolated first capture within the Capture Timeout, as required by Samsung's pre-release validation (Section~\ref{sec:release-process}).
-
-If \(\stage\) is admitted, the draft worker executes it and measures its duration \(t_i\) (line~\ref{alg:ov:execute}).
-It then adds the pair \((\stage,t_i)\) to \(\data\) (line~\ref{alg:ov:record-optional}).
-After considering all optional stages, the draft worker executes the mandatory stage \(\stage_m\) and records its duration in the same way (lines~\ref{alg:ov:execute-mandatory}--\ref{alg:ov:record-mandatory}).
-Finally, \textsf{CompleteDraftSequence} returns the draft image \(\mathit{draft}_i\) (line~\ref{alg:ov:complete}).
 
 From the second capture onward, \(\Admit\) estimates the remaining processing time using the stage durations recorded in \(\data\) (line~\ref{alg:ov:admission}).
 Specifically, \(\ourtool\) maintains a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
@@ -47,7 +39,7 @@ The condition factor remains at its initial value of 1.0 because no stage has an
 \(\ourtool\) computes the stage estimate \(\hat p_i(\stage)\) for capture \(i\) by multiplying the stage's base duration by the condition factor.
 The estimate for \(\stage_1\) in the second capture is therefore 300~ms (\(=300\times1.0\)).
 
-After each subsequent draft sequence completes, \(\ourtool\) updates the base duration of each executed stage using a cumulative average, dampening isolated duration spikes.
+After each draft sequence completes, \(\ourtool\) updates the base duration of each executed stage using a cumulative average, dampening isolated duration spikes.
 For example, in Table~\ref{tab:estimation-example}, \(\stage_1\) takes 360~ms in the second capture, raising its base duration from 300~ms to 330~ms (\(=(300+360)/2\)).
 To update the shared condition factor, \(\ourtool\) divides each executed stage's measured duration by its previous base duration.
 These ratios express changes in the processing times of different stages on a common scale.
@@ -62,9 +54,8 @@ When the draft worker reaches \(\stage_4\), only \(\stage_4\) and \(\stage_m\) r
 
 However, a capture may still miss its deadline even when the sequence estimate fits within its remaining timeout budget.
 To see why, consider again the second capture in Table~\ref{tab:estimation-example}.
-The full sequence estimate is \(\hat P(S_{2,1})=750\)~ms (\(=300+100+50+100+200\)).
-In contrast, the measured duration of 830~ms (\(=360+120+50+80+220\)) exceeds this estimate by 80~ms.
-\(\Admit\) therefore uses overruns observed in recent captures to adjust the sequence estimate \(\hat P(S_{i,j})\) and obtain an upper estimate \(U(S_{i,j})\).
+The full sequence estimate is \(\hat P(S_{2,1})=750\)~ms (\(=300+100+50+100+200\)), but the sequence actually takes 830~ms (\(=360+120+50+80+220\)), exceeding this estimate by 80~ms.
+Therefore, \(\Admit\) uses overruns observed in recent captures to adjust the sequence estimate \(\hat P(S_{i,j})\) and obtain an upper estimate \(U(S_{i,j})\).
 
 \input{tables/tab_calibration_example.tex}
 
@@ -77,7 +68,7 @@ Once the draft sequence for capture \(i\) (\(i\geq 2\)) completes, \(\Admit\) co
 \end{equation*}
 Here, both sums include only the stages executed in \(S_{i,j}\).
 The per-stage maximum adds to each stage estimate \(\hat p_i(\stage)\) only the \emph{stage overrun}, the amount by which the measured duration \(t_i(\stage)\) exceeds that estimate.
-A stage that finishes early therefore cannot offset another stage's overrun or reduce \(\phi(S_{i,j})\) below 1.
+Thus, a stage that finishes early cannot offset another stage's overrun or reduce \(\phi(S_{i,j})\) below 1.
 In the second capture of Table~\ref{tab:estimation-example}, for example, \(\stage_1\), \(\stage_2\), and \(\stage_m\) exceed their estimates by 60, 20, and 20~ms, respectively, while \(\stage_4\) finishes 20~ms early.
 Although the full sequence exceeds its estimate by 80~ms, the stage overruns sum to 100~ms.
 As shown in Table~\ref{tab:calibration-example}(a), the residual factor \(\phi(S_{2,1})\) is therefore 1.13 (\(=(750+100)/750\)).
@@ -86,12 +77,12 @@ To compute upper estimates for subsequent captures, \(\Admit\) maintains a separ
 \(\Admit\) gives greater weight to recent overruns by multiplying all existing history weights by a decay factor of \(0.9\) whenever a draft sequence yields new factors.
 It then adds each new factor to its history with unit weight.
 For example, in Table~\ref{tab:calibration-example}(a), captures 2--6 execute the same stages, so the residual factors for their full sequences share one history.
-When \(\Admit\) computes the upper estimate \(U(S_{7,1})\) for the seventh capture, the weight of \(\phi(S_{2,1})=1.13\) has decayed to \(0.9^4\), whereas that of \(\phi(S_{6,1})=1.10\) remains at 1.
+When \(\Admit\) computes the upper estimate \(U(S_{7,1})\) for the seventh capture, the weight of \(\phi(S_{2,1})=1.13\) has decayed to \(0.9^4\), whereas that of \(\phi(S_{6,1})=1.10\) is still 1.
 We selected \(0.9\) as the decay factor at the knee of the trade-off between how often the actual duration exceeds \(U\) and by how much.
 
 Averaging the residual factors in a history may underestimate the additional time needed if a large overrun recurs.
 To account for such overruns, \(\Admit\) selects the weighted \(\tau\)-quantile of the residual factors in the corresponding history.
-It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling}.
+It determines the quantile level \(\tau\) from the Kish effective sample size \(n_{\mathrm{eff}}\) of the current weights \(w\) in that history~\cite{kish-survey-sampling} as follows:
 \[
   n_{\mathrm{eff}}
   =\frac{(\sum w)^2}{\sum w^2},
@@ -108,27 +99,22 @@ It then computes the weighted cumulative distribution function (CDF) at each fac
 \(\Admit\) selects as \(\phi_\tau(S_{i,j})\) the first factor whose weighted CDF is at least \(\tau\).
 For example, in Table~\ref{tab:calibration-example}(b), the weighted CDF increases from 0.60 to 0.84 at the residual factor of the sixth capture.
 Since \(0.60<0.83\leq0.84\), \(\Admit\) selects this factor, i.e., \(\phi_\tau(S_{7,1})=1.10\).
-Finally, \(\Admit\) multiplies the sequence estimate by this factor, obtaining the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
-For the seventh capture, whose sequence estimate \(\hat P(S_{7,1})\) is 860~ms, the upper estimate is therefore 946~ms (\(=860\times1.10\)).
+Finally, \(\Admit\) multiplies the sequence estimate by the selected residual factor to obtain the upper estimate \(U(S_{i,j})=\hat P(S_{i,j})\,\phi_\tau(S_{i,j})\).
 
-\(\Admit\) then compares the upper estimate \(U(S_{i,j})\) with the remaining timeout budget to determine whether to execute the optional stage \(\stage_j\) (line~\ref{alg:ov:admission}).
-Formally, \(\stage_j\) is admitted when
+Using this upper estimate, \(\Admit\) allows the draft worker to execute \(\stage_j\) (line~\ref{alg:ov:admission}) when
 \begin{equation*}
-  \hat P(S_{i,j})=0
-  \quad\text{or}\quad
-  U(S_{i,j})\leq \mathit{deadline}_i-\textsf{Now}().
+  U(S_{i,j})\leq T_i,
 \end{equation*}
-Here, \(\hat P(S_{i,j})=0\) indicates a cold start, during which \(\Admit\) allows all optional stages to execute.
-Once duration estimates are available, \(\Admit\) skips \(\stage_j\) if the upper estimate \(U(S_{i,j})\) exceeds the remaining timeout budget.
-For example, suppose that the seventh capture in Table~\ref{tab:calibration-example} has a remaining timeout budget of 900~ms when the draft worker reaches \(\stage_1\).
-In this case, \(\Admit\) skips \(\stage_1\) because the upper estimate of 946~ms exceeds the budget, even though the sequence estimate of 860~ms fits within it.
+where \(T_i=\mathit{deadline}_i-\textsf{Now}()\) is the remaining timeout budget for capture \(i\).
+For the seventh capture in Table~\ref{tab:calibration-example}, suppose that \(T_7=900\)~ms when the draft worker reaches \(\stage_1\).
+Although the sequence estimate of 860~ms fits within this budget, \(\Admit\) skips \(\stage_1\) because the upper estimate of 946~ms (\(=860\times1.10\)) exceeds it.
 Whenever \(\Admit\) skips an optional stage, it disables the entire group (\(M\) or \(S\)) to which the stage belongs until the draft queue drains.
 This prevents the group's visual effects from switching on and off across consecutive draft images.
 
 An admitted stage may still run longer than estimated or stall, and it cannot be canceled once it enters native image processing.
-When the stage starts (line~\ref{alg:ov:execute}), \(\ourtool\) therefore sets a watchdog that triggers fallback if the stage has not completed within the following watchdog budget:
+Therefore, when the stage starts (line~\ref{alg:ov:execute}), \(\ourtool\) sets a watchdog that triggers fallback if the stage has not completed within the following watchdog budget:
 \begin{equation*}
-  \max\{0,\mathit{deadline}_i-\textsf{Now}()-U(S_{i,m})\},
+  \max\{0,T_i-U(S_{i,m})\},
 \end{equation*}
 where \(S_{i,m}=(\stage_m)\), so \(U(S_{i,m})\) reserves time for mandatory encoding and saving.
 During fallback, \(\ourtool\) encodes and saves the preserved original input on a separate thread without waiting for the admitted stage to complete.

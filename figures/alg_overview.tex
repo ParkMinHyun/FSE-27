@@ -18,14 +18,12 @@
   \State $\mathit{delay}_i\gets\Call{\Pacing}{\data,\mathit{deadline}_{i-1}}$ \label{alg:ov:pacing}
   \State
   \AsyncDraft \Comment{When the draft worker dequeues the sequence} \label{alg:ov:async}\label{alg:ov:enqueue}\label{alg:ov:queue-update}
-    \For{each optional stage $\stage\in\stages$} \label{alg:ov:optional}
-      \If{$\Call{\Admit}{\data,\stage,\mathit{deadline}_i}$} \label{alg:ov:admission}
+    \For{each stage $\stage\in\stages$ in order} \label{alg:ov:stages}
+      \If{$(\stage=\stage_m)\lor\Call{\Admit}{\data,\stage,\mathit{deadline}_i}$} \label{alg:ov:admission}
         \State $t_i\gets\textsf{Execute}(\stage)$ \label{alg:ov:execute}
-        \State $\data\gets\data\cup\{(\stage,t_i)\}$ \label{alg:ov:record-optional}
+        \State $\data\gets\data\cup\{(\stage,t_i)\}$ \label{alg:ov:record}
       \EndIf
     \EndFor
-    \State $t_i\gets\textsf{Execute}(\stage_m)$ \label{alg:ov:execute-mandatory}
-    \State $\data\gets\data\cup\{(\stage_m,t_i)\}$ \label{alg:ov:record-mandatory}
     \State $\mathit{draft}_i\gets\textsf{CompleteDraftSequence}(i)$ \label{alg:ov:complete}
   \EndAsyncDraft
   \State $\textsf{Wait}(\mathit{delay}_i)$ \label{alg:ov:wait}
