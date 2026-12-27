@@ -122,73 +122,75 @@ During fallback, \(\ourtool\) encodes and saves the preserved original input on 
 
 \myparagraph{Pacing}
 The goal of \(\Pacing\) is to limit queue growth while keeping the shot-to-shot interval short (line~\ref{alg:ov:pacing}).
-Even if \(\Admit\) skips all optional stages, a long wait in the draft queue may leave insufficient time for mandatory encoding and saving.
-As illustrated in Figure~\ref{fig:controller-overview}, delaying \texttt{captureAvailable} gives the draft worker more time to process earlier captures before the timeout clock for the next capture starts.
-To determine \(\mathit{delay}_i\), \(\Pacing\) estimates the draft workload that would result from accepting capture \(i+1\) immediately.
+As the draft queue grows, a capture may spend more of its timeout budget waiting for earlier draft sequences to complete.
+Even if \(\Admit\) skips all optional stages, the remaining budget may then be insufficient to complete the mandatory final stage \(\stage_m\).
+\(\Pacing\) therefore selectively delays delivery of \texttt{captureAvailable}, giving the draft worker more time to process pending sequences before the timeout clock for the next capture starts (Figure~\ref{fig:controller-overview}).
+To determine \(\mathit{delay}_i\), \(\Pacing\) first estimates the draft workload that would result if the camera accepted capture \(i+1\) immediately.
 
-The \emph{backlog} \(\hat B\) is the estimated time the draft worker needs to finish processing captures preceding \(i\).
-Under parallel capture, the camera may accept a new request before it enqueues the draft sequence for the preceding capture.
-To account for such sequences, \(\Pacing\) provisionally includes each capture in \(\hat B\) as soon as it determines the corresponding delay.
-Whenever a draft sequence completes (line~\ref{alg:ov:complete}), \(\Pacing\) recomputes the backlog using the latest sequence estimates, i.e.,
+The first component of this workload is the \emph{backlog} \(\hat B\), the estimated time the draft worker needs to finish processing captures preceding \(i\).
+Whenever a draft sequence completes (line~\ref{alg:ov:complete}), \(\Pacing\) identifies all captures whose delays have been determined but whose draft sequences have yet to start.
+For each such capture \(k\), \(S_k\) denotes the sequence of stages in \(S_{k,1}\) that remain enabled.
+Since the draft worker processes one sequence at a time, \(\Pacing\) recomputes \(\hat B\) by summing the latest sequence estimates for these pending captures, i.e.,
 \begin{equation*}
-  \hat B \gets \sum_k \hat P(S_k),
+  \hat B \gets \sum_k \hat P(S_k).
 \end{equation*}
-where \(k\) ranges over all pending captures and \(S_k\) consists of the stages in \(S_{k,1}\) that remain enabled.
-A capture is pending from the time \(\Pacing\) determines its delay until the draft worker starts its sequence.
-The sum thus includes the sequence that the worker processes next.
-Between updates, \(\hat B\) decreases by the elapsed time until it reaches zero, accounting for progress on this sequence.
+When the draft worker starts the next sequence, its estimated duration is already included in \(\hat B\).
+To account for the worker's progress between updates, \(\Pacing\) subtracts the elapsed time from \(\hat B\), with a lower bound of zero.
 
-When \(\Pacing\) computes \(\mathit{delay}_i\), the camera has already accepted capture \(i\), but \(\hat B\) does not yet include its draft sequence.
-Forwarding \texttt{captureAvailable} immediately would allow the camera to accept capture \(i+1\) as well.
-Since the two captures share the same configured stages, \(\Pacing\) uses \(\hat P(S_i)\) as the sequence estimate for both.
-However, both sequences may take longer than estimated if thermal throttling intensifies while the draft worker processes earlier captures.
-To account for this possibility, \(\Pacing\) adds a margin to the sequence estimate to obtain the reserve per capture, i.e.,
+In addition to the backlog \(\hat B\), \(\Pacing\) must account for the draft sequences of captures \(i\) and \(i+1\).
+The camera has already accepted capture \(i\), but \(\Pacing\) adds its draft sequence to \(\hat B\) only after determining \(\mathit{delay}_i\).
+Forwarding \texttt{captureAvailable} immediately would also allow the camera to accept capture \(i+1\).
+Since the two captures share the same stage configuration, \(\Pacing\) uses the currently enabled stages \(S_i\) to estimate the duration of each sequence.
+However, either sequence may take longer than \(\hat P(S_i)\) if thermal throttling intensifies while the draft worker processes earlier captures.
+To account for such overruns, \(\Pacing\) adds a margin to the sequence estimate to obtain the reserve per capture, i.e.,
 \begin{equation*}
   \hat R = \hat P(S_i) + \mathit{margin}.
 \end{equation*}
 
 To determine the margin, \(\Pacing\) computes the weighted \(\tau\)-quantile of the measured durations of completed draft sequences.
 It uses the same decay factor and rule for selecting \(\tau\) as \(\Admit\) does for residual factors.
-The margin is the amount, if any, by which this quantile exceeds the full sequence estimate \(\hat P(S_{i,1})\).
-Using the full sequence estimate as the reference prevents the margin from increasing simply because \(\Admit\) disables optional stages.
+If this quantile exceeds the full sequence estimate \(\hat P(S_{i,1})\), \(\Pacing\) uses the difference as the margin.
+Otherwise, the margin is zero.
+To see why we use the full sequence estimate, suppose that \(\Admit\) disables \(M\).
+This reduces \(\hat P(S_i)\) by the estimated duration of \(M\) but leaves the quantile computed from past measurements unchanged.
+If \(\Pacing\) used \(\hat P(S_i)\) to compute the margin, the margin could increase by the same amount, leaving \(\hat R\) unchanged.
+Since the full sequence estimate still includes \(M\), disabling \(M\) reduces \(\hat R\) by the estimated duration of \(M\) without affecting the margin.
 
+Adding the reserves for captures \(i\) and \(i+1\) to the backlog yields a projected draft workload of \(\hat B+2\hat R\).
 After the cold start, \(\Pacing\) returns zero delay if no draft sequence is waiting or running.
-Otherwise, it compares the projected workload \(\hat B+2\hat R\) with the remaining timeout budget of the most recently enqueued capture.
-Under parallel capture, \(\Pacing\) may use \(T_{i-2}\) or \(T_{i-3}\) if the camera is still preparing the draft sequence for capture \(i-1\).
-For simplicity, we assume, as in Algorithm~\ref{alg:overview}, that this budget is \(T_{i-1}\).
-Since the draft worker processes sequences in capture order, \(\hat B\) then estimates the time needed to complete all draft work through capture \(i-1\).
-Thus, \(T_{i-1}-\hat B\) estimates how much of this capture's timeout budget will remain at completion.
-Intuitively, the less time this capture is expected to have left, the greater the need to limit queue growth.
-We therefore use \(T_{i-1}-\hat B\) as a heuristic threshold for the additional workload \(2\hat R\), with each capture still subject to its own deadline.
+Otherwise, it bases its decision on the deadline of the most recently enqueued capture.
+Since the draft worker processes sequences in capture order, it must complete all currently enqueued draft sequences by this deadline.
+\(\Pacing\) uses the time remaining until this deadline as a heuristic threshold for the projected workload.
+Under parallel capture, this threshold may be \(T_{i-2}\) or \(T_{i-3}\) if the camera has yet to enqueue the draft sequence for capture \(i-1\).
+As in Algorithm~\ref{alg:overview}, we assume for simplicity that the most recently enqueued sequence belongs to capture \(i-1\), so the threshold is \(T_{i-1}\).
 
-When \(2\hat R\) exceeds this threshold, \(\Pacing\) delays delivery of \texttt{captureAvailable}.
-However, delaying the signal by the full excess may be unnecessary because \(\Admit\) can still reduce the workload by skipping optional stages.
-Since users cannot recover the time spent waiting for the next capture, we heuristically set the initial delay to half the excess, rounded up to the nearest millisecond, i.e.,
+When the projected workload exceeds \(T_{i-1}\), \(\Pacing\) delays delivery of \texttt{captureAvailable}.
+The projected workload, however, includes the estimated durations of optional stages that \(\Admit\) may later skip.
+Delaying the signal by the full excess could therefore unnecessarily increase the shot-to-shot interval.
+As an empirical heuristic, \(\Pacing\) sets the initial delay to half the excess, rounded up to the nearest millisecond, i.e.,
 \begin{equation*}
   \mathit{delay}_i
   = \left\lceil \frac{\max\{0,\hat B+2\hat R-T_{i-1}\}}{2} \right\rceil.
 \end{equation*}
-To preserve capture responsiveness, \(\Pacing\) then caps the delay at the measured duration of the most recently completed draft sequence.
-Since consecutive captures share the same configured stages, this duration approximates how long the user would wait for the current draft sequence to complete with parallel capture disabled.
 
-For example, suppose that the full sequence estimate is 800~ms and the weighted quantile is 850~ms.
-If \(\Admit\) disables \(M\), whose estimated duration is 360~ms, \(\hat P(S_i)\) decreases to 440~ms, while the margin remains 50~ms (\(=850-800\)).
-Thus, \(\Pacing\) reduces the reserve per capture from 850~ms to 490~ms (\(=440+50\)).
-For \(\hat B=100\)~ms, \(T_{i-1}=680\)~ms, and a delay cap of 600~ms, this reduces \(\mathit{delay}_i\) from 560~ms to 200~ms.
+When the backlog is large, even a delay of half the excess may negate the responsiveness benefit of parallel capture.
+With parallel capture disabled, the camera cannot accept capture \(i+1\) until the draft sequence for capture \(i\) completes.
+Since the duration of this sequence is still unknown at the time of the pacing decision, \(\Pacing\) estimates this waiting time using the measured duration of the most recently completed draft sequence.
+\(\Pacing\) then caps \(\mathit{delay}_i\) at this estimate.
 
-After determining \(\mathit{delay}_i\), \(\Pacing\) provisionally updates the backlog to include capture \(i\).
-The update excludes capture \(i+1\) because the camera has yet to accept it.
-By the time \texttt{captureAvailable} is delivered, the draft worker may not have started the sequence for capture \(i\).
-To retain at least the estimated duration of this sequence in the backlog at signal delivery, \(\Pacing\) sets
+The next pacing decision may occur before the camera enqueues the draft sequence for capture \(i\).
+Thus, \(\Pacing\) provisionally updates the backlog to include capture \(i\) as soon as it determines \(\mathit{delay}_i\).
+If \(\hat B<\mathit{delay}_i\), the draft worker is expected to finish the earlier work before \texttt{captureAvailable} is delivered.
+Even then, the camera may still be preparing the draft sequence for capture \(i\).
+To account for this possibility, \(\Pacing\) sets
 \begin{equation*}
   \hat B \gets \max\{\hat B,\mathit{delay}_i\}+\hat P(S_i).
 \end{equation*}
-Adding only \(\hat P(S_i)\) prevents the margin from accumulating across captures.
-In the above example with \(M\) disabled, the 200~ms delay exceeds the 100~ms backlog.
-\(\Pacing\) therefore sets \(\hat B\) to 640~ms (\(=\max\{100,200\}+440\)).
-If no draft sequence completes in the meantime, \(\hat B\) decreases to 440~ms (\(=640-200\)) by the time the signal is delivered.
+Since the camera has yet to accept capture \(i+1\), the update includes only capture \(i\).
+Using the point estimate \(\hat P(S_i)\) in this update prevents the margin from accumulating across captures.
+The \(\max\) term ensures that, in the absence of an intervening update, at least \(\hat P(S_i)\) remains in the backlog when the signal is delivered.
 
 The sequence estimates used in these provisional updates may become outdated as stage durations change or \(\Admit\) disables optional stages.
 For example, when \(\Admit\) disables \(M\), the backlog may already include the estimated duration of \(M\) for several captures.
-Recomputing \(\hat B\) at the next draft completion excludes \(M\) from the estimate for every pending capture.
-Thus, \(\Admit\) can reduce both the backlog \(\hat B\) and the reserve \(\hat R\) used in subsequent pacing decisions.
+At the next draft completion, \(\Pacing\) recomputes \(\hat B\) using the latest estimates for the stages that remain enabled, thereby excluding \(M\) from all pending sequences.
+Thus, \(\Admit\) can reduce both the backlog \(\hat B\) for pending captures and the reserve \(\hat R\) for subsequent captures.
