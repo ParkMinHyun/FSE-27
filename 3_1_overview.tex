@@ -7,7 +7,7 @@ Both components use processing-time estimates updated from completed captures.
 $\Pacing$ (orange arrows in Figure~\ref{fig:controller-overview}) controls the next capture opportunity by delaying delivery of \texttt{captureAvailable} to the camera application.
 For example, Figure~\ref{fig:controller-overview} shows that $\Pacing$ delivers the signal without delay for capture (i) (\(\mathit{delay}_i=0\)), allowing capture (i+1) to be accepted immediately.
 For capture (i+1), however, the estimated draft workload indicates that accepting another capture immediately could increase queueing delays and the risk of a Capture Timeout.
-$\Pacing$ therefore delays the signal by  \(\mathit{delay}_{i+1}\), \textcolor{red}{allowing the draft worker to process pending work} before capture (i+2) is accepted.
+$\Pacing$ therefore delays the signal by \(\mathit{delay}_{i+1}\), allowing the draft worker to process \textcolor{red}{more of the} pending work before capture (i+2) is accepted.
 
 $\Admit$ (blue arrows and dots in Figure~\ref{fig:controller-overview}) decides whether to execute each optional stage by comparing the capture's remaining timeout budget with the estimated time needed to complete the remaining draft sequence, including mandatory encoding and saving.
 For example, in Figure~\ref{fig:controller-overview}, $\Admit$ allows both \(M\) and \(S\) to execute for captures \(i\) and \(i+1\).

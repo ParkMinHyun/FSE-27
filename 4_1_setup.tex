@@ -1,6 +1,8 @@
 \subsection{Experimental Settings}
 \label{sec:setup}
 
+\input{tables/tab_platforms.tex}
+
 \myparagraph{Control Configurations}
 We compared our controller with \emph{Baseline}, which applies Samsung's production thermal guard (Section~\ref{sec:guard-limit}) to the experimental \(M+S\) draft configuration, with admission and pacing disabled.
 The guard applies when the draft sequence is configured, keeping both stages below overheat level~4 and excluding both at level~4 or higher.
@@ -24,5 +26,3 @@ Before each run, we used repeated captures or idle cooling to reach the target s
 We began the run when the device reported that level, after which the overheat level could rise as captures continued.
 During the run, an Android Debug Bridge (ADB) loop issued the next shutter input as soon as the application received \texttt{captureAvailable}, sustaining the highest request rate allowed by the control configuration.
 After each run, we force-stopped and relaunched the camera application to reset the controller's duration history and its admission and pacing states for the next run.
-
-\input{tables/tab_platforms.tex}
