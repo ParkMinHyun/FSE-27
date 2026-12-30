@@ -1,7 +1,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-In this section, we evaluate whether coordinated admission and pacing enable \lmfc{} in the draft sequence under parallel capture on the production camera stack.
+In this section, we evaluate whether coordinated $\Admit$ and $\Pacing$ enable \lmfc{} in the draft sequence under parallel capture on the production camera stack.
 Specifically, we assess deadline safety, optional-stage execution, and pacing delay by addressing the following research questions:
 
 \begin{enumerate}[label=\textbf{RQ\arabic*:}, leftmargin=4.8em]
@@ -9,13 +9,13 @@ Specifically, we assess deadline safety, optional-stage execution, and pacing de
   How often does our controller execute optional stages without Capture Timeout, and at what pacing cost?
 
   \item \textbf{Contribution of Admission and Pacing.}
-  How do admission and pacing contribute to end-to-end effectiveness, individually and together?
+  How do $\Admit$ and $\Pacing$ contribute to end-to-end effectiveness, individually and together?
 
   \item \textbf{Admission Decision Quality.}
-  How accurately does admission distinguish feasible from unsafe draft work?
+  How accurately does $\Admit$ distinguish feasible from unsafe draft work?
 
   \item \textbf{Pacing Selectivity.}
-  How selectively does pacing intervene under deadline pressure?
+  How selectively does $\Pacing$ intervene under deadline pressure?
 \end{enumerate}
 
 \input{4_1_setup.tex}
