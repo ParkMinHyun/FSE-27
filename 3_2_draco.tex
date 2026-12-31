@@ -7,12 +7,12 @@ Algorithm~\ref{alg:overview} details how $\ourtool$ processes consecutive captur
 The algorithm takes shutter inputs for captures $1,\ldots,N$ and returns the corresponding draft images
 $\draft_1,\ldots,\draft_N$. At line~\ref{alg:ov:configure}, the algorithm initializes
 $\stages$ to the set of draft stages $\myset{\stage_1,\ldots,\stage_m}$ shared by all $N$ captures.
-Here, $\stage_m$ denotes the mandatory final stage that performs encoding and saving, while the preceding stages  (e.g., filter and watermark processing) are optional. The algorithm also initializes the \durationHistory{} $\data$ as an empty set of pairs, each consisting of a stage and its measured execution time.
+Here, $\stage_m$ denotes the mandatory final stage that performs encoding and saving, while the preceding stages  (e.g., filter and watermark processing) are optional. The algorithm also initializes the \DurationHistory{} $\durationHistory$ as an empty set of pairs, each consisting of a stage and its measured execution time.
 
 When capture request $i$ is accepted, the algorithm sets its deadline $\deadline_i$ to the current time
-$\Now$ plus the fixed timeout duration $\timeoutDuration$ (line~\ref{alg:ov:timeout}).
-In practice, $\timeoutDuration$ is set to 8 seconds. The $\Pacing$ procedure then computes $\delay_i$, the time to wait before forwarding the \captureAvailable{} signal (line~\ref{alg:ov:pacing}).
-To compute this delay, $\Pacing$ uses the \durationHistory{} $\data$ and the deadline $\deadline_{i-1}$ of
+$\Now$ plus the fixed \Timeout{} $\timeout$ (line~\ref{alg:ov:timeout}).
+In practice, $\timeout$ is set to 8 seconds. The $\Pacing$ procedure then computes $\delay_i$, the time to wait before forwarding the \captureAvailable{} signal (line~\ref{alg:ov:pacing}).
+To compute this delay, $\Pacing$ uses the \DurationHistory{} $\durationHistory$ and the deadline $\deadline_{i-1}$ of
 the most recently enqueued capture. Until the first draft sequence completes, $\Pacing$ returns zero delay due to the lack of duration estimates, allowing the next capture to be accepted without additional delay (line~\ref{alg:ov:wait}).
 
 The camera then prepares and enqueues the draft sequence for capture $i$. The draft worker asynchronously processes the queued sequences in capture order (lines~\ref{alg:ov:async}--\ref{alg:ov:complete}). For each optional stage $\stage$ in the draft sequence, $\ourtool$ invokes $\Admit$ to determine whether to execute the stage (lines~\ref{alg:ov:stages}--\ref{alg:ov:admission}).
@@ -21,31 +21,31 @@ The camera then prepares and enqueues the draft sequence for capture $i$. The dr
 The goal of the $\Admit$ procedure is to execute as many optional stages as possible while meeting each capture's deadline (line~\ref{alg:ov:admission}).
 To achieve this, $\Admit$ estimates the time required to execute the remaining stages, from the current optional stage $\stage$ to the mandatory final stage $\stage_m$, and compares it with the remaining time until $\deadline_i$.
 The mandatory final stage $\stage_m$ is always executed regardless of the admission decision (line~\ref{alg:ov:admission}).
-The estimate is based on the \durationHistory{} $\data$, which $\ourtool$ updates with the measured execution time of each executed stage (lines~\ref{alg:ov:execute}--\ref{alg:ov:record}).
+The estimate is based on the \DurationHistory{} $\durationHistory$, which $\ourtool$ updates with the measured execution time of each executed stage (lines~\ref{alg:ov:execute}--\ref{alg:ov:record}).
 For the first capture, $\Admit$ allows all optional stages to execute so that $\ourtool$ can collect the initial duration measurements.
 This decision is consistent with Samsung's pre-release validation, which requires a single capture to complete within the \captureTimeout{} even when all optional stages are executed (Section~\ref{sec:release-process}).
 
 \myparagraph{\bf Execution Time Estimation}
-Starting with the second capture, $\Admit$ estimates the execution time of each remaining stage using the \durationHistory{} $\data$.
-To account for variations in execution time across devices and runtime conditions, $\ourtool$ maintains a \emph{\baseDuration} for each stage and a \emph{\conditionFactor} shared by all stages.
+Starting with the second capture, $\Admit$ estimates the execution time of each remaining stage using the \DurationHistory{} $\durationHistory$.
+To account for variations in execution time across devices and runtime conditions, $\ourtool$ maintains a \emph{\BaseDuration} for each stage and a \emph{\ConditionFactor} shared by all stages.
 Since measurements from previous camera sessions may not accurately reflect current runtime conditions, $\ourtool$ computes both values using only measurements collected during the current session.
 
-First, the \emph{\baseDuration} $\baseDurationSymbol_i(\stage_k)$ represents the average execution time of stage $\stage_k$ across previous captures in which it was executed.
-Initially, $\ourtool$ sets each stage's \baseDuration{} to its measured execution time during the first capture.
-After each subsequent capture, $\ourtool$ updates the \baseDuration{} of each executed stage by computing the cumulative average of its measured execution times.
-For example, if the first optional stage $\stage_1$ takes 300~ms in the first capture and 360~ms in the second, its \baseDuration{} for the third capture is $\baseDurationSymbol_3(\stage_1)=330$~ms.
+First, the \emph{\BaseDuration} $\baseDuration_i(\stage_k)$ represents the average execution time of stage $\stage_k$ across previous captures in which it was executed.
+Initially, $\ourtool$ sets each stage's \BaseDuration{} to its measured execution time during the first capture.
+After each subsequent capture, $\ourtool$ updates the \BaseDuration{} of each executed stage by computing the cumulative average of its measured execution times.
+For example, if the first optional stage $\stage_1$ takes 300~ms in the first capture and 360~ms in the second, its \BaseDuration{} for the third capture is $\baseDuration_3(\stage_1)=330$~ms.
 Using the cumulative average reduces the influence of occasional spikes in execution time.
 
-Second, the \emph{\conditionFactor} $\conditionFactorSymbol_i$ for capture $i$ reflects how much faster or slower stages executed in the preceding capture relative to their \baseDuration{}s.
-Initially, $\ourtool$ sets $\conditionFactorSymbol_2=1.0$.
-After each subsequent capture, $\ourtool$ computes the ratio of each executed stage's measured execution time to its \baseDuration{} computed from previous captures.
+Second, the \emph{\ConditionFactor} $\conditionFactor_i$ for capture $i$ reflects how much faster or slower stages executed in the preceding capture relative to their \BaseDuration{}s.
+Initially, $\ourtool$ sets $\conditionFactor_2=1.0$.
+After each subsequent capture, $\ourtool$ computes the ratio of each executed stage's measured execution time to its \BaseDuration{} computed from previous captures.
 Continuing the previous example, the execution-time ratio of $\stage_1$ in the second capture is 1.2 ($=360/300$).
-To limit the influence of outliers, $\ourtool$ sets the \conditionFactor{} for the next capture to the median of the ratios across all stages executed in the current capture.
-For example, if the ratios of three stages executed in the second capture are 1.2, 1.0, and 1.1, the resulting \conditionFactor{} is $\conditionFactorSymbol_3=1.1$, indicating that stages generally took 10\% longer to execute than their historical averages.
+To limit the influence of outliers, $\ourtool$ sets the \ConditionFactor{} for the next capture to the median of the ratios across all stages executed in the current capture.
+For example, if the ratios of three stages executed in the second capture are 1.2, 1.0, and 1.1, the resulting \ConditionFactor{} is $\conditionFactor_3=1.1$, indicating that stages generally took 10\% longer to execute than their historical averages.
 
 Using these two values, $\ourtool$ computes the estimated execution time $\stageEstimate_i(\stage_k)$ of each stage $\stage_k$ in capture $i$ as follows:
 \begin{equation*}
-    \stageEstimate_i(\stage_k) = \baseDurationSymbol_i(\stage_k) \cdot \conditionFactorSymbol_i.
+    \stageEstimate_i(\stage_k) = \baseDuration_i(\stage_k) \cdot \conditionFactor_i.
 \end{equation*}
 Continuing the previous example, the estimated execution time of $\stage_1$ in the third capture is
 \begin{equation*}
@@ -63,77 +63,77 @@ This estimate, referred to as the \emph{sequence estimate}, is computed as follo
 Even when the sequence estimate $\sequenceEstimate_{i,j}$ falls within the remaining timeout budget, the actual execution time may exceed $\sequenceEstimate_{i,j}$, causing the capture to miss its deadline.
 To reduce this risk, $\Admit$ computes an \emph{upper time estimate} $\upperEstimate_{i,j}$ by adjusting $\sequenceEstimate_{i,j}$ based on execution-time overruns observed in previous captures.
 
-First, $\Admit$ quantifies the extent to which actual execution times exceed their estimates using an \emph{\overrunFactor}.
-After each capture $i$ ($i\geq 2$), $\Admit$ computes the \overrunFactor{} $\overrunFactorSymbol_{i,j}$ for each remaining sequence starting at stage $\stage_j$.
-Let $\executedStageIndices_{i,j}$ denote the set of indices of stages actually executed from $\stage_j$ through $\stage_m$ in capture $i$.
-The \overrunFactor{} is computed as follows:
+First, $\Admit$ quantifies the extent to which actual execution times exceed their estimates using an \emph{\OverrunFactor}.
+After each capture $i$ ($i\geq 2$), $\Admit$ computes the \OverrunFactor{} $\overrunFactor_{i,j}$ for each remaining sequence starting at stage $\stage_j$.
+Let $\executedStages_{i,j}$ denote the set of indices of stages actually executed from $\stage_j$ through $\stage_m$ in capture $i$.
+The \OverrunFactor{} is computed as follows:
 \begin{equation*}
-    \overrunFactorSymbol_{i,j}
-    = \frac{\sum_{k\in \executedStageIndices_{i,j}}
+    \overrunFactor_{i,j}
+    = \frac{\sum_{k\in \executedStages_{i,j}}
     \max\{\stageEstimate_i(\stage_k),\stageTime_i(\stage_k)\}}
-    {\sum_{k\in \executedStageIndices_{i,j}}\stageEstimate_i(\stage_k)},
+    {\sum_{k\in \executedStages_{i,j}}\stageEstimate_i(\stage_k)},
 \end{equation*}
 where $\stageTime_i(\stage_k)$ denotes the actual execution time of stage $\stage_k$ in capture $i$.
 For each stage, $\Admit$ uses the actual execution time only if it exceeds the estimated execution time and otherwise retains the estimate.
 This ensures that time saved in one stage does not cancel out the additional time spent in another.
 For example, suppose two remaining stages have estimated execution times of 100~ms and 200~ms but actually take 130~ms and 170~ms, respectively.
-Although the total execution time matches the sequence estimate, the \overrunFactor{} is 1.1 ($=330/300$), reflecting the 30~ms overrun of the first stage.
+Although the total execution time matches the sequence estimate, the \OverrunFactor{} is 1.1 ($=330/300$), reflecting the 30~ms overrun of the first stage.
 
-Second, for each stage sequence, $\Admit$ maintains a weighted history $\overrunHistory$ consisting of pairs of \overrunFactor{}s and their corresponding weights.
+Second, for each stage sequence, $\Admit$ maintains a \WeightedHistory{} $\weightedHistory$ consisting of pairs of \OverrunFactor{}s and their corresponding weights.
 After each capture, $\Admit$ multiplies each existing weight by a decay factor of $0.9$ to give greater importance to recent measurements.
-It then records each new \overrunFactor{} $\overrunFactorSymbol_{i,j}$ in its corresponding history with an initial weight of 1.
-For example, suppose that all stages from $\stage_1$ through \textcolor{red}{$\stage_m$} are executed in the second, third, and fourth captures, yielding \overrunFactor{}s of 1.1, 1.0, and 1.2, respectively, for the entire sequence.
-After the fourth capture, the weighted history for the entire sequence is
+It then records each new \OverrunFactor{} $\overrunFactor_{i,j}$ in its corresponding history with an initial weight of 1.
+For example, suppose that all stages from $\stage_1$ through \textcolor{red}{$\stage_m$} are executed in the second, third, and fourth captures, yielding \OverrunFactor{}s of 1.1, 1.0, and 1.2, respectively, for the entire sequence.
+After the fourth capture, the \WeightedHistory{} for the entire sequence is
 \begin{equation*}
 \begin{aligned}
-    \overrunHistory_1
-    &= [(\overrunFactorSymbol_{2,1},0.81),(\overrunFactorSymbol_{3,1},0.9),(\overrunFactorSymbol_{4,1},1.0)]\\
+    \weightedHistory_1
+    &= [(\overrunFactor_{2,1},0.81),(\overrunFactor_{3,1},0.9),(\overrunFactor_{4,1},1.0)]\\
     &= [(1.1,0.81),(1.0,0.9),(1.2,1.0)].
 \end{aligned}
 \end{equation*}
 We empirically selected a decay factor of $0.9$ to balance the influence of recent and older measurements.
 
-Third, $\Admit$ determines how much to increase the sequence estimate based on the weighted history $\overrunHistory$.
-Simply averaging the historical \overrunFactor{}s may leave insufficient time when stages take much longer than estimated.
-Conversely, always selecting the largest \overrunFactor{} may cause $\Admit$ to unnecessarily skip optional stages due to a single large overrun that occurred many captures ago.
-To balance these risks, $\Admit$ selects an \overrunFactor{} using a weighted $\quantileLevel$-quantile, where $\quantileLevel$ determines how conservatively $\Admit$ estimates the remaining execution time.
-A higher $\quantileLevel$ favors larger historical \overrunFactor{}s.
+Third, $\Admit$ determines how much to increase the sequence estimate based on the \WeightedHistory{} $\weightedHistory$.
+Simply averaging the historical \OverrunFactor{}s may leave insufficient time when stages take much longer than estimated.
+Conversely, always selecting the largest \OverrunFactor{} may cause $\Admit$ to unnecessarily skip optional stages due to a single large overrun that occurred many captures ago.
+To balance these risks, $\Admit$ selects an \OverrunFactor{} using a weighted $\quantileLevel$-quantile, where $\quantileLevel$ determines how conservatively $\Admit$ estimates the remaining execution time.
+A higher $\quantileLevel$ favors larger historical \OverrunFactor{}s.
 
-To determine $\quantileLevel$, $\Admit$ computes the Kish effective sample size $\effectiveSampleSize$~\cite{kish-survey-sampling}, which reflects how many historical measurements effectively contribute to the estimate after accounting for their unequal weights:
+To determine $\quantileLevel$, $\Admit$ computes the Kish effective sample size $\neff$~\cite{kish-survey-sampling}, which reflects how many historical measurements effectively contribute to the estimate after accounting for their unequal weights:
 \begin{equation*}
-    \effectiveSampleSize
-    = \frac{(\sum_{k=1}^{n} \historyWeight_k)^2}{\sum_{k=1}^{n} \historyWeight_k^2},
+    \neff
+    = \frac{(\sum_{k=1}^{n} \weight_k)^2}{\sum_{k=1}^{n} \weight_k^2},
     \qquad
-    \quantileLevel = \frac{\effectiveSampleSize}{\effectiveSampleSize+1},
+    \quantileLevel = \frac{\neff}{\neff+1},
 \end{equation*}
-where $n=|\overrunHistory|$ and $\historyWeight_k$ denotes the weight of the $k$-th pair in $\overrunHistory$.
+where $n=|\weightedHistory|$ and $\weight_k$ denotes the weight of the $k$-th pair in $\weightedHistory$.
 The choice of $\quantileLevel$ is inspired by the fact that the maximum of $n$ independent samples drawn from the same continuous distribution has an expected percentile rank of $n/(n+1)$~\cite{david-order-statistics}.
 
-Continuing the previous example, the three weights in $\overrunHistory_1$ yield
+Continuing the previous example, the three weights in $\weightedHistory_1$ yield
 \begin{equation*}
-    \effectiveSampleSize
+    \neff
     = \frac{(0.81+0.9+1.0)^2}{0.81^2+0.9^2+1.0^2}
     \approx 2.98,
 \end{equation*}
 and thus $\quantileLevel \approx 2.98/(2.98+1) \approx 0.75$.
 
-Finally, $\Admit$ selects an \overrunFactor{} from the weighted history $\overrunHistory$ of the corresponding stage sequence.
-Specifically, $\Admit$ sorts the \overrunFactor{}s in ascending order and accumulates their corresponding weights, starting with the smallest factor.
-It selects the first \overrunFactor{} for which the cumulative weight reaches at least a fraction $\quantileLevel$ of the total weight.
-Consequently, even the largest historical \overrunFactor{} may no longer be selected once its weight becomes sufficiently small.
+Finally, $\Admit$ selects an \OverrunFactor{} from the \WeightedHistory{} $\weightedHistory$ of the corresponding stage sequence.
+Specifically, $\Admit$ sorts the \OverrunFactor{}s in ascending order and accumulates their corresponding weights, starting with the smallest factor.
+It selects the first \OverrunFactor{} for which the cumulative weight reaches at least a fraction $\quantileLevel$ of the total weight.
+Consequently, even the largest historical \OverrunFactor{} may no longer be selected once its weight becomes sufficiently small.
 
-In our example, sorting the weighted history $\overrunHistory_1$ for stages $\stage_1$ through \textcolor{red}{$\stage_m$} by \overrunFactor{} yields
+In our example, sorting the \WeightedHistory{} $\weightedHistory_1$ for stages $\stage_1$ through \textcolor{red}{$\stage_m$} by \OverrunFactor{} yields
 \begin{equation*}
     [(1.0,0.9),(1.1,0.81),(1.2,1.0)],
 \end{equation*}
-where each pair consists of an \overrunFactor{} and its corresponding weight.
+where each pair consists of an \OverrunFactor{} and its corresponding weight.
 The cumulative weights are 0.9, 1.71, and 2.71, representing approximately 33\%, 63\%, and 100\% of the total weight, respectively.
-Since $\quantileLevel\approx 0.75$, $\Admit$ selects 1.2 as the \overrunFactor{} for the fifth capture.
+Since $\quantileLevel\approx 0.75$, $\Admit$ selects 1.2 as the \OverrunFactor{} for the fifth capture.
 
-For capture $i$, $\Admit$ computes the upper time estimate $\upperEstimate_{i,j}$ for the remaining stages from $\stage_j$ through $\stage_m$ by multiplying the corresponding sequence estimate $\sequenceEstimate_{i,j}$ by the selected \overrunFactor{}:
+For capture $i$, $\Admit$ computes the upper time estimate $\upperEstimate_{i,j}$ for the remaining stages from $\stage_j$ through $\stage_m$ by multiplying the corresponding sequence estimate $\sequenceEstimate_{i,j}$ by the selected \OverrunFactor{}:
 \begin{equation*}
     \upperEstimate_{i,j} = \sequenceEstimate_{i,j} \cdot
-    \weightedQuantile(\overrunHistory,\quantileLevel).
+    \operatorname{WeightedQuantile}(\weightedHistory,\quantileLevel).
 \end{equation*}
 For example, if $\sequenceEstimate_{5,1}=300$~ms, the resulting upper time estimate is $\upperEstimate_{5,1}=360$~ms ($=300\times1.2$), allowing an additional 60~ms for potential overruns.
 
@@ -174,9 +174,9 @@ To determine whether and how long to delay the signal, $\Pacing$ estimates the d
 
 Figure~\ref{fig:pacing-workload} illustrates how $\Pacing$ projects this workload at each pacing decision.
 In this example, the pacing decision for capture $i$ occurs while the draft worker is processing the draft sequence for capture $i-5$ and those for captures $i-4$ through $i-1$ are waiting in the draft queue.
-For these preceding captures, $\Pacing$ tracks a \emph{backlog} $\backlog$, the estimated time the draft worker needs to finish processing them.
-In addition to the backlog, the projected workload covers two captures whose draft sequences have yet to be enqueued: capture $i$ and the next capture $i+1$.
-Since the draft worker reaches these captures only after processing the backlog, $\Pacing$ sets aside for each of them a \emph{reserve} $\reserve$, a conservative estimate of the time needed to process one draft sequence.
+For these preceding captures, $\Pacing$ tracks a \emph{\Backlog} $\backlog$, the estimated time the draft worker needs to finish processing them.
+In addition to the \Backlog, the projected workload covers two captures whose draft sequences have yet to be enqueued: capture $i$ and the next capture $i+1$.
+Since the draft worker reaches these captures only after processing the \Backlog, $\Pacing$ sets aside for each of them a \emph{\Reserve} $\reserve$, a conservative estimate of the time needed to process one draft sequence.
 Therefore, the projected workload at each pacing decision is $\backlog+2\reserve$.
 
 $\Pacing$ then compares this projected workload with $\budget_{i-1}$, the remaining timeout budget of the most recently enqueued capture.
@@ -184,7 +184,7 @@ As in Algorithm~\ref{alg:overview} and Figure~\ref{fig:pacing-workload}, we assu
 Under parallel capture, however, this budget may instead be that of an earlier capture (e.g., $\budget_{i-2}$ or $\budget_{i-3}$) if capture $i$ is accepted while the camera is still preparing the draft sequences of preceding captures.
 Since the draft worker processes sequences in capture order, it must complete all currently enqueued draft sequences within $\budget_{i-1}$, which serves as the budget for the entire draft queue.
 Thus, $\Pacing$ takes a projected workload that exceeds this budget ($\backlog+2\reserve>\budget_{i-1}$) as an indicator of queue pressure and delays the signal only in that case.
-For example, in Figure~\ref{fig:pacing-workload}, the backlog and the reserve for capture $i$ fit within $\budget_{i-1}$, but adding the reserve for capture $i+1$ causes the projected workload to exceed this budget.
+For example, in Figure~\ref{fig:pacing-workload}, the \Backlog{} and the \Reserve{} for capture $i$ fit within $\budget_{i-1}$, but adding the \Reserve{} for capture $i+1$ causes the projected workload to exceed this budget.
 If no draft sequence is waiting or running, the draft queue is free of such pressure, and $\Pacing$ returns zero delay.
 
 Finally, when the projected workload exceeds $\budget_{i-1}$, $\Pacing$ sets the delay to half the excess as follows:
@@ -195,8 +195,8 @@ Finally, when the projected workload exceeds $\budget_{i-1}$, $\Pacing$ sets the
 As an empirical heuristic, we use a factor of $1/2$ to give equal weight to the delay imposed by $\Pacing$ and any subsequent workload reduction by $\Admit$.
 $\Pacing$ then caps $\delay_i$ at the measured duration of the last completed draft sequence, which approximates the shot-to-shot interval with parallel capture disabled.
 
-We now explain how $\Pacing$ maintains the backlog $\backlog$ and computes the reserve $\reserve$.
-The backlog is a running estimate that covers the preceding captures at each pacing decision.
+We now explain how $\Pacing$ maintains the \Backlog{} $\backlog$ and computes the \Reserve{} $\reserve$.
+The \Backlog{} is a running estimate that covers the preceding captures at each pacing decision.
 As the draft worker processes these captures, $\Pacing$ subtracts the elapsed time from $\backlog$.
 For example, in Figure~\ref{fig:pacing-workload}, $\backlog$ excludes the hatched portion of capture $i-5$, which the draft worker has already processed.
 At the pacing decision for the next capture $i+1$, capture $i$ becomes a preceding capture, even if the camera has yet to enqueue its draft sequence.
@@ -206,20 +206,20 @@ $\Pacing$ therefore extends $\backlog$ to include the draft workload for capture
 \end{equation*}
 where $\sequence_i$ denotes the subsequence of $\sequence_{i,1}=(\stage_1,\ldots,\stage_m)$ that $\Admit$ currently retains (e.g., $\sequence_{i,1}$ without $\multiframe$ once it is disabled), and $\sequenceEstimate_i$ denotes the \emph{retained sequence estimate}.
 The $\max$ term extends $\backlog$ from its current value or from the delay, whichever is longer.
-Since the draft sequence for capture $i$ may not have started when the signal is forwarded, this term keeps $\sequenceEstimate_i$ in the backlog until capture $i+1$ can be accepted.
-However, the sequence estimates in the backlog may become outdated as stage durations change or $\Admit$ disables optional stages.
-Whenever a draft sequence completes (line~\ref{alg:ov:complete}), $\Pacing$ therefore rebases the backlog to the sum of the latest sequence estimates over all pending captures $k$, computed as:
+Since the draft sequence for capture $i$ may not have started when the signal is forwarded, this term keeps $\sequenceEstimate_i$ in the \Backlog{} until capture $i+1$ can be accepted.
+However, the sequence estimates in the \Backlog{} may become outdated as stage durations change or $\Admit$ disables optional stages.
+Whenever a draft sequence completes (line~\ref{alg:ov:complete}), $\Pacing$ therefore rebases the \Backlog{} to the sum of the latest sequence estimates over all pending captures $k$, computed as:
 \begin{equation*}
   \backlog \gets \sum_k \sequenceEstimate_k.
 \end{equation*}
 
-The reserve $\reserve$ is based on the same retained sequence estimate $\sequenceEstimate_i$, which applies to both captures $i$ and $i+1$ because they share the same stage configuration.
+The \Reserve{} $\reserve$ is based on the same retained sequence estimate $\sequenceEstimate_i$, which applies to both captures $i$ and $i+1$ because they share the same stage configuration.
 Since thermal throttling may intensify while the draft worker processes the preceding captures, $\Pacing$ adds a margin to this estimate.
-The reserve is then defined as:
+The \Reserve{} is then defined as:
 \begin{equation*}
   \reserve = \sequenceEstimate_i + \margin.
 \end{equation*}
-To determine $\margin$, $\Pacing$ computes the weighted $\quantileLevel$-quantile of the measured durations of completed draft sequences, with the same decay factor and rule for selecting $\quantileLevel$ as $\Admit$ uses for \overrunFactor{}s.
+To determine $\margin$, $\Pacing$ computes the weighted $\quantileLevel$-quantile of the measured durations of completed draft sequences, with the same decay factor and rule for selecting $\quantileLevel$ as $\Admit$ uses for \OverrunFactor{}s.
 Since this rule sets $\quantileLevel$ to the level at which the largest sample is expected to lie, the quantile is close to the longest duration measured for recent draft sequences.
 If this quantile exceeds the full sequence estimate $\sequenceEstimate_{i,1}$, $\Pacing$ uses the difference as $\margin$, which is otherwise zero.
 When $\Admit$ disables a group of optional stages, the retained sequence estimate $\sequenceEstimate_i$ no longer includes those stages, while the full sequence estimate $\sequenceEstimate_{i,1}$ still includes all configured stages.

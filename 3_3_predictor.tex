@@ -2,7 +2,7 @@
 \label{sec:model}
 
 Both \(\Admit\) and \(\Pacing\) rely on estimates of how long each stage and each draft sequence will take.
-Because draft processing time varies across devices and runtime conditions, \(\ourtool\) computes these estimates online from the duration history \(\data\) collected during the current camera session.
+Because draft processing time varies across devices and runtime conditions, \(\ourtool\) computes these estimates online from the duration history \(\durationHistory\) collected during the current camera session.
 Specifically, \(\ourtool\) maintains a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
 The base duration serves as a stable timing reference, while the condition factor reflects recent changes in processing time across stages.
 Table~\ref{tab:estimation-example} illustrates how \(\ourtool\) uses measurements from the first two captures to estimate stage durations for the third.

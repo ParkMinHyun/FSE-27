@@ -6,46 +6,57 @@
 \newcommand{\captureTimeout}{Capture Timeout}
 \newcommand{\captureAvailable}{\texttt{captureAvailable}}
 
-\newcommand{\baseDuration}{base duration}
-\newcommand{\conditionFactor}{condition factor}
-\newcommand{\durationHistory}{duration history}
-\newcommand{\overrunFactor}{overrun factor}
-\newcommand{\residualFactor}{residual factor}
-\newcommand{\stageOverrun}{stage overrun}
-
 % --- Algorithms and mathematical notation ---
 \newcommand{\myset}[1]{\{ #1 \}}
 \newcommand{\stages}{{\it Stages}}
+\newcommand{\stage}{{\it s}}
 \newcommand{\multiframe}{{\it M}}
 \newcommand{\singleframe}{{\it S}}
-\newcommand{\data}{{\it D}}
 
 \newcommand{\draft}{\mathit{draft}}
 \newcommand{\deadline}{\mathit{deadline}}
 \newcommand{\budget}{\mathit{RT}}
 \newcommand{\delay}{\mathit{delay}}
-\newcommand{\timeoutDuration}{\eta_{\mathrm{timeout}}}
+\newcommand{\Timeout}{timeout duration}
+\newcommand{\timeout}{\eta_{\mathrm{timeout}}}
 \newcommand{\Now}{\textsf{Now}()}
 
-\newcommand{\stage}{{\it s}}
-\newcommand{\baseDurationSymbol}{b}
-\newcommand{\conditionFactorSymbol}{c}
+% --- Execution time estimation ---
+\newcommand{\DurationHistory}{duration history}
+\newcommand{\durationHistory}{{\it D}}
+
+\newcommand{\BaseDuration}{base duration}
+\newcommand{\baseDuration}{b}
+
+\newcommand{\ConditionFactor}{condition factor}
+\newcommand{\conditionFactor}{c}
+
 \newcommand{\stageTime}{a}
 \newcommand{\stageEstimate}{t}
 \newcommand{\sequence}{S}
 \newcommand{\sequenceEstimate}{\mathit{ET}}
 \newcommand{\upperEstimate}{\mathit{UT}}
 
-\newcommand{\executedStageIndices}{E}
-\newcommand{\overrunFactorSymbol}{\phi}
-\newcommand{\overrunHistory}{\mathcal{H}}
-\newcommand{\historyWeight}{w}
-\newcommand{\quantileLevel}{\tau}
-\newcommand{\effectiveSampleSize}{n_{\mathrm{eff}}}
-\newcommand{\weightedQuantile}{\operatorname{WeightedQuantile}}
+% --- Execution-time overruns ---
+\newcommand{\executedStages}{E} % E_{i,j} contains the indices k of the executed stages.
 
+\newcommand{\OverrunFactor}{overrun factor}
+\newcommand{\overrunFactor}{\phi}
+
+\newcommand{\WeightedHistory}{weighted history}
+\newcommand{\weightedHistory}{\mathcal{H}}
+
+\newcommand{\weight}{w}
+\newcommand{\quantileLevel}{\tau}
+\newcommand{\neff}{n_{\mathrm{eff}}}
+
+% --- Pacing ---
+\newcommand{\Backlog}{backlog}
 \newcommand{\backlog}{B}
+
+\newcommand{\Reserve}{reserve}
 \newcommand{\reserve}{R}
+
 \newcommand{\margin}{\mathit{margin}}
 
 % --- Paragraph formatting ---
