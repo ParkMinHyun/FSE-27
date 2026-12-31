@@ -66,23 +66,23 @@ However, the thermal guard cannot reliably determine whether additional processi
 
 \myparagraph{Motivating Experiment}
 To investigate whether adding \lmfc{} to the deployed draft sequence causes \captureTimeout{} violations under parallel capture, we conducted an experiment on the Galaxy S26 Ultra in Portrait mode.
-We compared three draft configurations: \(\singleframe\), representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); \(\multiframe+\singleframe\), which adds \lmfc{} \((\multiframe)\) to \(\singleframe\); and \(\multiframe\), which enables \lmfc{} without \(\singleframe\).
+We compared three draft configurations: $\singleframe$, representing the currently deployed configuration with optional image-processing stages (e.g., filter and watermark processing); $\multiframe+\singleframe$, which adds \lmfc{} $(\multiframe)$ to $\singleframe$; and $\multiframe$, which enables \lmfc{} without $\singleframe$.
 All three configurations retain the same mandatory encoding and saving stages.
 We disabled the thermal guard so that the configured optional stages could execute even at overheat level~4 or higher, allowing us to examine timeout behavior across different thermal conditions.
 We varied capture resolution (12MP and 24MP), \textcolor{red}{CPU load condition (normal and CPU stress)}, and starting overheat levels (0--6), resulting in 28 experimental settings.
 For each configuration and setting, we conducted ten trials of up to 30 consecutive captures.
-Table~\ref{tab:timeout_index} reports the earliest capture number at which a \captureTimeout{} occurred across the ten trials for \(\multiframe+\singleframe\) and \(\multiframe\), with a dash indicating no observed timeout within 30 captures.
-The \(\singleframe\)-only results are summarized in the table note.
+Table~\ref{tab:timeout_index} reports the earliest capture number at which a \captureTimeout{} occurred across the ten trials for $\multiframe+\singleframe$ and $\multiframe$, with a dash indicating no observed timeout within 30 captures.
+The $\singleframe$-only results are summarized in the table note.
 
 \input{tables/tab_timeout_index.tex}
 
 \input{figures/fig_controller_overview}
 
-No \captureTimeout{} was observed with \(\singleframe\) alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding \lmfc{} \((\multiframe+\singleframe)\) caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
+No \captureTimeout{} was observed with $\singleframe$ alone across all 28 settings on the Galaxy S26 Ultra, although such violations can occur on less powerful Samsung devices. In contrast, adding \lmfc{} $(\multiframe+\singleframe)$ caused at least one timeout in 25 of the 28 settings, including 13 of the 16 settings starting below the thermal guard's level-4 cutoff.
 This demonstrates that enabling \lmfc{} can cause frequent timeouts even when the initial overheat level is below the existing cutoff.
 Conversely, all trials starting at level~4 or higher completed their first capture without a timeout, suggesting that the thermal guard may unnecessarily skip optional processing.
 Moreover, even at the same starting overheat level, the earliest timeout occurred at different capture numbers depending on capture resolution, CPU load condition, and draft configuration.
-Executing \(\multiframe\) alone also increased the number of consecutive captures before the first \captureTimeout{} or avoided timeouts entirely within 30 captures, compared with \(\multiframe+\singleframe\).
+Executing $\multiframe$ alone also increased the number of consecutive captures before the first \captureTimeout{} or avoided timeouts entirely within 30 captures, compared with $\multiframe+\singleframe$.
 These findings show that the number of consecutive captures that can safely complete is difficult to predict from the overheat level alone.
 Therefore, the existing static thermal guard is insufficient for controlling \lmfc{} under parallel capture, motivating runtime control based on each capture's remaining timeout budget and processing workload.
 
@@ -90,6 +90,6 @@ Therefore, the existing static thermal guard is insufficient for controlling \lm
 \label{sec:research-goal}
 
 Our goal is to reduce the visual gap between draft and final images by enabling \lmfc{} in the draft sequence under parallel capture while meeting each capture's \captureTimeout{} deadline.
-Specifically, we aim to execute the optional stages---\lmfc{} (\(\multiframe\)) and existing image-processing stages (\(\singleframe\))---as often as possible without exceeding each capture's deadline.
+Specifically, we aim to execute the optional stages---\lmfc{} ($\multiframe$) and existing image-processing stages ($\singleframe$)---as often as possible without exceeding each capture's deadline.
 Because draft sequences share a single worker, achieving this goal requires coordinating decisions on whether to execute these stages for each capture and when to allow the next capture request.
 These decisions must also minimize delays between consecutive captures to preserve capture responsiveness.

@@ -6,10 +6,17 @@
 \newcommand{\captureTimeout}{Capture Timeout}
 \newcommand{\captureAvailable}{\texttt{captureAvailable}}
 
+\newcommand{\baseDuration}{base duration}
+\newcommand{\conditionFactor}{condition factor}
+\newcommand{\durationHistory}{duration history}
+\newcommand{\residualFactor}{residual factor}
+\newcommand{\stageOverrun}{stage overrun}
+
 % --- Algorithms and mathematical notation ---
 \newcommand{\myset}[1]{\{ #1 \}}
 \newcommand{\stages}{{\it Stages}}
-\newcommand{\stage}{{\it s}}
+\newcommand{\stageTime}{t}
+\newcommand{\sequenceTime}{T}
 \newcommand{\multiframe}{{\it M}}
 \newcommand{\singleframe}{{\it S}}
 \newcommand{\data}{{\it D}}
@@ -21,9 +28,19 @@
 \newcommand{\timeoutDuration}{\eta_{\mathrm{timeout}}}
 \newcommand{\Now}{\textsf{Now}()}
 
-\newcommand{\stageTime}{t}
+\newcommand{\stage}{{\it s}}
 \newcommand{\stageEstimate}{\hat{\stageTime}}
-\newcommand{\seqEstimate}{\hat{T}}
+\newcommand{\sequence}{S}
+\newcommand{\sequenceEstimate}{\hat{\sequenceTime}}
+
+\newcommand{\residual}{\phi}
+\newcommand{\quantileLevel}{\tau}
+\newcommand{\effectiveSampleSize}{n_{\mathrm{eff}}}
+\newcommand{\upperEstimate}{U}
+
+\newcommand{\backlog}{\hat{B}}
+\newcommand{\reserve}{\hat{R}}
+\newcommand{\margin}{\mathit{margin}}
 
 % --- Paragraph formatting ---
 \newcommand{\myparagraph}[1]{\paragraph{\normalfont\bfseries #1}}
