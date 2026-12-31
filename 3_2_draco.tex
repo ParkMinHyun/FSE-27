@@ -42,14 +42,14 @@ For example, if the first optional stage \(\stage_1\) takes 300~ms in the first 
 \(\ourtool\) then sets the condition factor to the median of the ratios computed across all stages executed in the current capture to limit the influence of outliers.
 If the ratios of five executed stages are 1.2, 1.2, 1.0, 0.8, and 1.1, the resulting condition factor is 1.1, indicating that stages generally took 10\% longer to execute than their historical averages.
 
-Using these two values, \(\ourtool\) computes the estimated execution time \(t_i(\stage)\) of each stage \(\stage\) in capture \(i\) by multiplying its base duration by the condition factor.
+Using these two values, \(\ourtool\) computes the estimated execution time \textcolor{red}{\(\hat t_i(\stage)\)} of each stage \(\stage\) in capture \(i\) by multiplying its base duration by the condition factor.
 Continuing the previous example, the estimated execution time of \(\stage_1\) in the third capture is 363~ms (\(=330\times1.1\)), given its updated base duration of 330~ms and the condition factor of 1.1.
 
-Finally, \(\Admit\) estimates the total time required to complete the remaining draft sequence by summing the estimated execution times of the remaining stages.
+Finally, \textcolor{red}{\(\ourtool\)} estimates the total time required to complete the remaining draft sequence by summing the estimated execution times of the remaining stages.
 For capture \(i\), let \(T_{i,j}\) denote the estimated execution time from the current stage \(\stage_j\) through the mandatory final stage \(\stage_m\).
 This estimate, referred to as the \emph{sequence estimate}, is computed as follows:
 \begin{equation*}
-    T_{i,j} = \sum_{k=j}^{m} t_i(\stage_k).
+    \textcolor{red}{\hat T_{i,j}} = \sum_{k=j}^{m} \hat t_i(\stage_k).
 \end{equation*}
 
 
