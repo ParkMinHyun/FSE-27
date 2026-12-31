@@ -82,7 +82,7 @@ Although the total execution time matches the sequence estimate, the \overrunFac
 Second, for each stage sequence, $\Admit$ maintains a weighted history $\overrunHistory$ consisting of pairs of \overrunFactor{}s and their corresponding weights.
 After each capture, $\Admit$ multiplies each existing weight by a decay factor of $0.9$ to give greater importance to recent measurements.
 It then records each new \overrunFactor{} $\overrunFactorSymbol_{i,j}$ in its corresponding history with an initial weight of 1.
-For example, suppose that all stages from $\stage_1$ through $\stage_3$ are executed in the second, third, and fourth captures, yielding \overrunFactor{}s of 1.1, 1.0, and 1.2, respectively, for the entire sequence.
+For example, suppose that all stages from $\stage_1$ through \textcolor{red}{$\stage_m$} are executed in the second, third, and fourth captures, yielding \overrunFactor{}s of 1.1, 1.0, and 1.2, respectively, for the entire sequence.
 After the fourth capture, the weighted history for the entire sequence is
 \begin{equation*}
 \begin{aligned}
@@ -122,7 +122,7 @@ Specifically, $\Admit$ sorts the \overrunFactor{}s in ascending order and accumu
 It selects the first \overrunFactor{} for which the cumulative weight reaches at least a fraction $\quantileLevel$ of the total weight.
 Consequently, even the largest historical \overrunFactor{} may no longer be selected once its weight becomes sufficiently small.
 
-In our example, sorting the weighted history $\overrunHistory_1$ for stages $\stage_1$ through $\stage_3$ by \overrunFactor{} yields
+In our example, sorting the weighted history $\overrunHistory_1$ for stages $\stage_1$ through \textcolor{red}{$\stage_m$} by \overrunFactor{} yields
 \begin{equation*}
     [(1.0,0.9),(1.1,0.81),(1.2,1.0)],
 \end{equation*}
