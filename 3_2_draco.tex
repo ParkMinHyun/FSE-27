@@ -140,10 +140,10 @@ Finally, $\Admit$ multiplies the sequence estimate by the selected residual fact
 
 Using this upper estimate, $\Admit$ allows the draft worker to execute \(\stage_j\) (line~\ref{alg:ov:admission}) when
 \begin{equation*}
-  U(S_{i,j})\leq T_i,
+  U(S_{i,j})\leq \mathit{budget}_i,
 \end{equation*}
-where \(T_i=\mathit{deadline}_i-\textsf{Now}()\) is the remaining timeout budget for capture \(i\).
-For the seventh capture in Table~\ref{tab:calibration-example}, suppose that \(T_7=900\)~ms when the draft worker reaches \(\stage_1\).
+where \(\mathit{budget}_i=\mathit{deadline}_i-\textsf{Now}()\) is the remaining timeout budget for capture \(i\).
+For the seventh capture in Table~\ref{tab:calibration-example}, suppose that \(\mathit{budget}_7=900\)~ms when the draft worker reaches \(\stage_1\).
 Although the sequence estimate of 860~ms fits within this budget, $\Admit$ skips \(\stage_1\) because the upper estimate of 946~ms (\(=860\times1.10\)) exceeds it.
 Whenever $\Admit$ skips an optional stage, it disables the entire group (\(M\) or \(S\)) to which the stage belongs until the draft queue drains.
 This prevents the group's visual effects from switching on and off across consecutive draft images.
@@ -151,7 +151,7 @@ This prevents the group's visual effects from switching on and off across consec
 An admitted stage may still run longer than estimated or stall, and it cannot be canceled once it enters native image processing.
 Therefore, when the stage starts (line~\ref{alg:ov:execute}), \(\ourtool\) sets a watchdog that triggers fallback if the stage has not completed within the following watchdog budget:
 \begin{equation*}
-  \max\{0,T_i-U(S_{i,m})\},
+  \max\{0,\mathit{budget}_i-U(S_{i,m})\},
 \end{equation*}
 where \(S_{i,m}=(\stage_m)\), so \(U(S_{i,m})\) reserves time for mandatory encoding and saving.
 During fallback, \(\ourtool\) encodes and saves the preserved original input on a separate thread without waiting for the admitted stage to complete.
@@ -173,18 +173,18 @@ In addition to the backlog, the projected workload covers two captures whose dra
 Since the draft worker reaches these captures only after processing the backlog, $\Pacing$ sets aside for each of them a \emph{reserve} \(\hat R\), a conservative estimate of the time needed to process one draft sequence.
 Therefore, the projected workload at each pacing decision is \(\hat B+2\hat R\).
 
-$\Pacing$ then compares this projected workload with \(T_{i-1}\), the remaining timeout budget of the most recently enqueued capture.
+$\Pacing$ then compares this projected workload with \(\mathit{budget}_{i-1}\), the remaining timeout budget of the most recently enqueued capture.
 As in Algorithm~\ref{alg:overview} and Figure~\ref{fig:pacing-workload}, we assume for simplicity that the draft sequence for capture \(i-1\) has already been enqueued.
-Under parallel capture, however, this budget may instead be that of an earlier capture (e.g., \(T_{i-2}\) or \(T_{i-3}\)) if capture \(i\) is accepted while the camera is still preparing the draft sequences of preceding captures.
-Since the draft worker processes sequences in capture order, it must complete all currently enqueued draft sequences within \(T_{i-1}\), which serves as the budget for the entire draft queue.
-Thus, $\Pacing$ takes a projected workload that exceeds this budget (\(\hat B+2\hat R>T_{i-1}\)) as an indicator of queue pressure and delays the signal only in that case.
-For example, in Figure~\ref{fig:pacing-workload}, the backlog and the reserve for capture \(i\) fit within \(T_{i-1}\), but adding the reserve for capture \(i+1\) causes the projected workload to exceed this budget.
+Under parallel capture, however, this budget may instead be that of an earlier capture (e.g., \(\mathit{budget}_{i-2}\) or \(\mathit{budget}_{i-3}\)) if capture \(i\) is accepted while the camera is still preparing the draft sequences of preceding captures.
+Since the draft worker processes sequences in capture order, it must complete all currently enqueued draft sequences within \(\mathit{budget}_{i-1}\), which serves as the budget for the entire draft queue.
+Thus, $\Pacing$ takes a projected workload that exceeds this budget (\(\hat B+2\hat R>\mathit{budget}_{i-1}\)) as an indicator of queue pressure and delays the signal only in that case.
+For example, in Figure~\ref{fig:pacing-workload}, the backlog and the reserve for capture \(i\) fit within \(\mathit{budget}_{i-1}\), but adding the reserve for capture \(i+1\) causes the projected workload to exceed this budget.
 If no draft sequence is waiting or running, the draft queue is free of such pressure, and $\Pacing$ returns zero delay.
 
-Finally, when the projected workload exceeds \(T_{i-1}\), $\Pacing$ sets the delay to half the excess as follows:
+Finally, when the projected workload exceeds \(\mathit{budget}_{i-1}\), $\Pacing$ sets the delay to half the excess as follows:
 \begin{equation*}
   \mathit{delay}_i
-  = \left\lceil \frac{\max\{0,\hat B+2\hat R-T_{i-1}\}}{2} \right\rceil.
+  = \left\lceil \frac{\max\{0,\hat B+2\hat R-\mathit{budget}_{i-1}\}}{2} \right\rceil.
 \end{equation*}
 As an empirical heuristic, we use a factor of \(1/2\) to give equal weight to the delay imposed by $\Pacing$ and any subsequent workload reduction by $\Admit$.
 $\Pacing$ then caps \(\mathit{delay}_i\) at the measured duration of the last completed draft sequence, which approximates the shot-to-shot interval with parallel capture disabled.
