@@ -30,27 +30,138 @@ Starting with the second capture, \(\Admit\) estimates the execution time of eac
 To account for variations in execution time across devices and runtime conditions, \(\ourtool\) maintains a \emph{base duration} for each stage and a \emph{condition factor} shared by all stages.
 Since measurements from previous camera sessions may not accurately reflect current runtime conditions, \(\ourtool\) computes both values using only measurements collected during the current session.
 
-First, the \emph{base duration} of a stage represents its average execution time across previous captures.
+First, the \emph{base duration} \(b_i(\stage_k)\) represents the average execution time of stage \(\stage_k\) across previous captures in which it was executed.
 Initially, \(\ourtool\) sets each stage's base duration to its measured execution time during the first capture.
-After each subsequent capture, \(\ourtool\) updates the base duration of each executed stage by computing the cumulative average of its measured execution times (e.g., 330~ms for two measurements of 300~ms and 360~ms).
-This reduces the influence of occasional spikes in execution time.  
+After each subsequent capture, \(\ourtool\) updates the base duration of each executed stage by computing the cumulative average of its measured execution times.
+For example, if the first optional stage \(\stage_1\) takes 300~ms in the first capture and 360~ms in the second, its base duration for the third capture is \(b_3(\stage_1)=330\)~ms.
+Using the cumulative average reduces the influence of occasional spikes in execution time.
 
-Second, the \emph{condition factor} captures how much faster or slower stages execute in the most recent capture relative to their base durations.
-Initially, \(\ourtool\) sets the condition factor to 1.0.
+Second, the \emph{condition factor} \(c_i\) for capture \(i\) reflects how much faster or slower stages executed in the preceding capture relative to their base durations.
+Initially, \(\ourtool\) sets \(c_2=1.0\).
 After each subsequent capture, \(\ourtool\) computes the ratio of each executed stage's measured execution time to its base duration computed from previous captures.
-For example, if the first optional stage \(\stage_1\) takes 300~ms in the first capture and 360~ms in the second, its ratio is 1.2 (\(=360/300\)).
-\(\ourtool\) then sets the condition factor to the median of the ratios computed across all stages executed in the current capture to limit the influence of outliers.
-If the ratios of five executed stages are 1.2, 1.2, 1.0, 0.8, and 1.1, the resulting condition factor is 1.1, indicating that stages generally took 10\% longer to execute than their historical averages.
+Continuing the previous example, the execution-time ratio of \(\stage_1\) in the second capture is 1.2 (\(=360/300\)).
+To limit the influence of outliers, \(\ourtool\) sets the condition factor for the next capture to the median of the ratios across all stages executed in the current capture.
+For example, if the ratios of three stages executed in the second capture are 1.2, 1.0, and 1.1, the resulting condition factor is \(c_3=1.1\), indicating that stages generally took 10\% longer to execute than their historical averages.
 
-Using these two values, \(\ourtool\) computes the estimated execution time \textcolor{red}{\(\hat t_i(\stage)\)} of each stage \(\stage\) in capture \(i\) by multiplying its base duration by the condition factor.
-Continuing the previous example, the estimated execution time of \(\stage_1\) in the third capture is 363~ms (\(=330\times1.1\)), given its updated base duration of 330~ms and the condition factor of 1.1.
+Using these two values, \(\ourtool\) computes the estimated execution time \(t_i(\stage_k)\) of each stage \(\stage_k\) in capture \(i\) as follows:
+\begin{equation*}
+    t_i(\stage_k) = b_i(\stage_k) \cdot c_i.
+\end{equation*}
+Continuing the previous example, the estimated execution time of \(\stage_1\) in the third capture is
+\begin{equation*}
+    t_3(\stage_1) = 330 \times 1.1 = 363~\text{ms}.
+\end{equation*}
 
-Finally, \textcolor{red}{\(\ourtool\)} estimates the total time required to complete the remaining draft sequence by summing the estimated execution times of the remaining stages.
-For capture \(i\), let \(T_{i,j}\) denote the estimated execution time from the current stage \(\stage_j\) through the mandatory final stage \(\stage_m\).
+Finally, \(\Admit\) estimates the total time required to complete the remaining draft sequence by summing the estimated execution times of the remaining stages.
+For capture \(i\), let \(\mathit{ET}_{i,j}\) denote the estimated execution time from the current stage \(\stage_j\) through the mandatory final stage \(\stage_m\).
 This estimate, referred to as the \emph{sequence estimate}, is computed as follows:
 \begin{equation*}
-    \textcolor{red}{\hat T_{i,j}} = \sum_{k=j}^{m} \hat t_i(\stage_k).
+    \mathit{ET}_{i,j} = \sum_{k=j}^{m} t_i(\stage_k).
 \end{equation*}
+
+\myparagraph{\bf Accounting for Execution-Time Overruns}
+Even when the sequence estimate \(\mathit{ET}_{i,j}\) falls within the remaining timeout budget, the actual execution time may exceed \(\mathit{ET}_{i,j}\), causing the capture to miss its deadline.
+To reduce this risk, \(\Admit\) computes an \emph{upper time estimate} \(\mathit{UT}_{i,j}\) by adjusting \(\mathit{ET}_{i,j}\) based on execution-time overruns observed in previous captures.
+
+First, \(\Admit\) quantifies the extent to which actual execution times exceed their estimates using an \emph{overrun factor}.
+After each capture \(i\) (\(i\geq 2\)), \(\Admit\) computes the overrun factor \(\phi_{i,j}\) for each remaining sequence starting at stage \(\stage_j\).
+Let \(E_{i,j}\) denote the set of indices of stages actually executed from \(\stage_j\) through \(\stage_m\) in capture \(i\).
+The overrun factor is computed as follows:
+\begin{equation*}
+    \phi_{i,j}
+    = \frac{\sum_{k\in E_{i,j}}
+    \max\{t_i(\stage_k),a_i(\stage_k)\}}
+    {\sum_{k\in E_{i,j}}t_i(\stage_k)},
+\end{equation*}
+where \(a_i(\stage_k)\) denotes the actual execution time of stage \(\stage_k\) in capture \(i\).
+For each stage, \(\Admit\) uses the actual execution time only if it exceeds the estimated execution time and otherwise retains the estimate.
+This ensures that time saved in one stage does not cancel out the additional time spent in another.
+For example, suppose two remaining stages have estimated execution times of 100~ms and 200~ms but actually take 130~ms and 170~ms, respectively.
+Although the total execution time matches the sequence estimate, the overrun factor is 1.1 (\(=330/300\)), reflecting the 30~ms overrun of the first stage.
+
+Second, for each stage sequence, \(\Admit\) maintains a weighted history \(\mathcal{H}\) consisting of pairs of overrun factors and their corresponding weights.
+After each capture, \(\Admit\) multiplies each existing weight by a decay factor of \(0.9\) to give greater importance to recent measurements.
+It then records each new overrun factor \(\phi_{i,j}\) in its corresponding history with an initial weight of 1.
+For example, suppose that all stages from \(\stage_1\) through \(\stage_3\) are executed in the second, third, and fourth captures, yielding overrun factors of 1.1, 1.0, and 1.2, respectively, for the entire sequence.
+After the fourth capture, the weighted history for the entire sequence is
+\begin{equation*}
+\begin{aligned}
+    \mathcal{H}_1
+    &= [(\phi_{2,1},0.81),(\phi_{3,1},0.9),(\phi_{4,1},1.0)]\\
+    &= [(1.1,0.81),(1.0,0.9),(1.2,1.0)].
+\end{aligned}
+\end{equation*}
+We empirically selected a decay factor of \(0.9\) to balance the influence of recent and older measurements.
+
+Third, \(\Admit\) determines how much to increase the sequence estimate based on the weighted history \(\mathcal{H}\).
+Simply averaging the historical overrun factors may leave insufficient time when stages take much longer than estimated.
+Conversely, always selecting the largest overrun factor may cause \(\Admit\) to unnecessarily skip optional stages due to a single large overrun that occurred many captures ago.
+To balance these risks, \(\Admit\) selects an overrun factor using a weighted \(\tau\)-quantile, where \(\tau\) determines how conservatively \(\Admit\) estimates the remaining execution time.
+A higher \(\tau\) favors larger historical overrun factors.
+
+To determine \(\tau\), \(\Admit\) computes the Kish effective sample size \(n_{\mathrm{eff}}\)~\cite{kish-survey-sampling}, which reflects how many historical measurements effectively contribute to the estimate after accounting for their unequal weights:
+\begin{equation*}
+    n_{\mathrm{eff}}
+    = \frac{(\sum_{k=1}^{n} w_k)^2}{\sum_{k=1}^{n} w_k^2},
+    \qquad
+    \tau = \frac{n_{\mathrm{eff}}}{n_{\mathrm{eff}}+1},
+\end{equation*}
+where \(n=|\mathcal{H}|\) and \(w_k\) denotes the weight of the \(k\)-th pair in \(\mathcal{H}\).
+The choice of \(\tau\) is inspired by the fact that the maximum of \(n\) independent samples drawn from the same continuous distribution has an expected percentile rank of \(n/(n+1)\)~\cite{david-order-statistics}.
+
+Continuing the previous example, the three weights in \(\mathcal{H}_1\) yield
+\begin{equation*}
+    n_{\mathrm{eff}}
+    = \frac{(0.81+0.9+1.0)^2}{0.81^2+0.9^2+1.0^2}
+    \approx 2.98,
+\end{equation*}
+and thus \(\tau \approx 2.98/(2.98+1) \approx 0.75\).
+
+Finally, \(\Admit\) selects an overrun factor from the weighted history \(\mathcal{H}\) of the corresponding stage sequence.
+Specifically, \(\Admit\) sorts the overrun factors in ascending order and accumulates their corresponding weights, starting with the smallest factor.
+It selects the first overrun factor for which the cumulative weight reaches at least a fraction \(\tau\) of the total weight.
+Consequently, even the largest historical overrun factor may no longer be selected once its weight becomes sufficiently small.
+
+In our example, sorting the weighted history \(\mathcal{H}_1\) for stages \(\stage_1\) through \(\stage_3\) by overrun factor yields
+\begin{equation*}
+    [(1.0,0.9),(1.1,0.81),(1.2,1.0)],
+\end{equation*}
+where each pair consists of an overrun factor and its corresponding weight.
+The cumulative weights are 0.9, 1.71, and 2.71, representing approximately 33\%, 63\%, and 100\% of the total weight, respectively.
+Since \(\tau\approx 0.75\), \(\Admit\) selects 1.2 as the overrun factor for the fifth capture.
+
+For capture \(i\), \(\Admit\) computes the upper time estimate \(\mathit{UT}_{i,j}\) for the remaining stages from \(\stage_j\) through \(\stage_m\) by multiplying the corresponding sequence estimate \(\mathit{ET}_{i,j}\) by the selected overrun factor:
+\begin{equation*}
+    \mathit{UT}_{i,j} = \mathit{ET}_{i,j} \cdot
+    \operatorname{WeightedQuantile}(\mathcal{H},\tau).
+\end{equation*}
+For example, if \(\mathit{ET}_{5,1}=300\)~ms, the resulting upper time estimate is \(\mathit{UT}_{5,1}=360\)~ms (\(=300\times1.2\)), allowing an additional 60~ms for potential overruns.
+
+\myparagraph{\bf Admission Decision}
+For capture \(i\), \(\Admit\) determines whether to execute the current optional stage \(\stage_j\) by comparing the upper time estimate \(\mathit{UT}_{i,j}\) for the remaining stages with the remaining time \(\mathit{RT}_i\) until the capture deadline (line~\ref{alg:ov:admission}).
+The remaining time is computed as
+\begin{equation*}
+    \mathit{RT}_i = \mathit{deadline}_i - \textsf{Now}(),
+\end{equation*}
+where \(\textsf{Now}()\) returns the current time.
+If \(\mathit{UT}_{i,j}\leq\mathit{RT}_i\), \(\Admit\) allows \(\stage_j\) to execute.
+Otherwise, \(\Admit\) skips \(\stage_j\) and disables all stages in the same group (\(M\) or \(S\)) until the draft queue becomes empty.
+Disabling the entire group prevents visual effects from repeatedly appearing and disappearing across consecutive draft images. Continuing the previous example, suppose that the remaining time for capture 5 is 400~ms.
+Since \(\mathit{UT}_{5,1}=360\)~ms, \(\Admit\) allows \(\stage_1\) to execute.
+
+\myparagraph{\bf Fallback}
+Even when an optional stage is admitted, its execution may take longer than estimated or stall.
+Moreover, once native image processing begins, the stage cannot be canceled.
+To handle such cases, starting with the second capture, \(\ourtool\) starts a watchdog whenever an optional stage begins execution (line~\ref{alg:ov:execute}).
+
+To leave sufficient time for mandatory encoding and saving, \(\ourtool\) subtracts the upper time estimate \(\mathit{UT}_{i,m}\) for the mandatory final stage \(\stage_m\) from the remaining time \(\mathit{RT}_i\).
+The watchdog triggers a fallback if the optional stage does not complete within the following time budget:
+\begin{equation*}
+    \max\{0,\mathit{RT}_i-\mathit{UT}_{i,m}\}.
+\end{equation*}
+For example, if the remaining time for capture 5 is 400~ms and the upper time estimate for mandatory encoding and saving is 100~ms, the watchdog triggers a fallback if \(\stage_1\) does not complete within 300~ms (\(=400-100\)). During fallback, \(\ourtool\) encodes and saves the preserved original input on a separate thread without waiting for the ongoing optional stage to complete.
+It also skips all optional stages for subsequent draft sequences until the draft queue becomes empty, reducing the risk of subsequent captures missing their deadlines.
+
 
 
 \iffalse
