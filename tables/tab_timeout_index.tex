@@ -13,7 +13,7 @@
 
 \begin{table}[t]
  \centering
- \caption{Earliest capture number with a Capture Timeout.}
+ \caption{Earliest capture number with a \captureTimeout{}.}
  \label{tab:timeout_index}
  {\scriptsize\setlength{\tabcolsep}{1.3pt}%
  \begin{tabular}{@{}HPP|PP||PP|PP@{}}
@@ -28,10 +28,10 @@
  \multicolumn{2}{c|}{\raisebox{-3pt}{\textbf{12MP}}} &
  \multicolumn{2}{c@{}}{\raisebox{-3pt}{\textbf{24MP}}} \\[6pt]
  \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
- & \raisebox{-2pt}{\boldmath$\multiframe{+}S$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
- \raisebox{-2pt}{\boldmath$\multiframe{+}S$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
- \raisebox{-2pt}{\boldmath$\multiframe{+}S$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
- \raisebox{-2pt}{\boldmath$\multiframe{+}S$} & \raisebox{-2pt}{\boldmath$\multiframe$} \\[4pt]
+ & \raisebox{-2pt}{\boldmath$\multiframe{+}\singleframe$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
+ \raisebox{-2pt}{\boldmath$\multiframe{+}\singleframe$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
+ \raisebox{-2pt}{\boldmath$\multiframe{+}\singleframe$} & \raisebox{-2pt}{\boldmath$\multiframe$} &
+ \raisebox{-2pt}{\boldmath$\multiframe{+}\singleframe$} & \raisebox{-2pt}{\boldmath$\multiframe$} \\[4pt]
  \midrule
  Lv0 &
  \tmoNone & \tmoNone & \tmoFirst{tmoS1}{29} & \tmoNone &
@@ -76,7 +76,7 @@
  \colorbox{tmoS2}{\strut\,10--19\,}%
  \colorbox{tmoS3}{\strut\,\textcolor{white}{6--9}\,}%
  \colorbox{tmoS4}{\strut\,\textcolor{white}{${\leq}\,5$}\,}\par
- \(S\)-only: no timeout observed in any of the 28 settings.\par
+ \(\singleframe\)-only: no timeout observed in any of the 28 settings.\par
  \end{minipage}}
  \par\vspace{-8pt}
 \end{table}
