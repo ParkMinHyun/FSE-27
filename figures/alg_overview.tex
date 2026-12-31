@@ -21,7 +21,7 @@
     \For{each stage $\stage\in\stages$ in order} \label{alg:ov:stages}
       \If{$(\stage=\stage_m)\lor\Call{\Admit}{\data,\stage,\mathit{deadline}_i}$} \label{alg:ov:admission}
         \State $t_i\gets\textsf{Execute}(\stage)$ \label{alg:ov:execute}
-        \State $\data\gets\data\cup\{(\stage,t_i)\}$ \label{alg:ov:record}
+        \State $\data\gets\data\cup\myset{(\stage,t_i)}$ \label{alg:ov:record}
       \EndIf
     \EndFor
     \State $\mathit{draft}_i\gets\textsf{CompleteDraftSequence}(i)$ \label{alg:ov:complete}

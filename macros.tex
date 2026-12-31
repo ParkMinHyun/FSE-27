@@ -1,16 +1,20 @@
-% Shared macros used by the current camera-framework manuscript.
+% --- Names and terminology ---
+\newcommand{\ourtool}{{\textsc{DraCo}}}
+\newcommand{\Admit}{{\sf{Admission}}}
+\newcommand{\Pacing}{{\sf{Pacing}}}
+\newcommand{\lmfc}{\mbox{L-MFC}} % lightweight multi-frame composition.
 
-% Lightweight multi-frame composition. The box keeps "L-" and "MFC" on one line.
-\newcommand{\lmfc}{\mbox{L-MFC}}
+% --- Algorithms and mathematical notation ---
+\newcommand{\myset}[1]{\{ #1 \}}
+\newcommand{\stages}{{\it Stages}}
+\newcommand{\stage}{{\it s}}
+\newcommand{\multiframe}{{\it M}}
+\newcommand{\data}{{\it D}}
 
-% Short condition label used in the evaluation tables.
-\newcommand{\memory}{{\it mem}}
-
-% Bold upright run-in heading; acmart's \paragraph adds the trailing period.
+% --- Paragraph formatting ---
 \newcommand{\myparagraph}[1]{\paragraph{\normalfont\bfseries #1}}
 
-% Fit a tabular to an exact target width by iteratively solving for
-% \tabcolsep.  #4 is twice the number of columns.
+% --- Table layout ---
 \newcommand{\fittabcolsepstep}[4]{%
   \sbox{#1}{#2}\addtolength{\tabcolsep}{\dimexpr(#3-\wd#1)/#4\relax}}
 \newcommand{\fittabcolsep}[4]{%
@@ -19,12 +23,3 @@
   \fittabcolsepstep{#1}{#2}{#3}{#4}\fittabcolsepstep{#1}{#2}{#3}{#4}%
   \fittabcolsepstep{#1}{#2}{#3}{#4}\fittabcolsepstep{#1}{#2}{#3}{#4}%
   \fittabcolsepstep{#1}{#2}{#3}{#4}\fittabcolsepstep{#1}{#2}{#3}{#4}}
-
-\newcommand{\ourtool}{{\textsc{DraCo}}}
-\newcommand{\Admit}{{\sf{Admission}}}
-\newcommand{\Pacing}{{\sf{Pacing}}}
-\newcommand{\myset}[1]{\{ #1 \}}
-\newcommand{\stages}{{\it Stages}}
-\newcommand{\stage}{{\it s}}
-\newcommand{\multiframe}{{\it M}}
-\newcommand{\data}{{\it D}}

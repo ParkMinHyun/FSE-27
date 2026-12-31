@@ -20,7 +20,7 @@ The camera then prepares and enqueues the draft sequence for capture \(i\). The 
 \subsubsection{\bf Admission}
 The goal of the \(\Admit\) procedure is to execute as many optional stages as possible while meeting each capture's deadline (line~\ref{alg:ov:admission}).
 To achieve this, \(\Admit\) estimates the time required to execute the remaining stages, from the current optional stage \(\stage\) to the mandatory final stage \(\stage_m\), and compares it with the remaining time until \(\mathit{deadline}_i\).
-The mandatory final stage \(\stage_m\) is always executed regardless of the admission decision (line~9).
+The mandatory final stage \(\stage_m\) is always executed regardless of the admission decision (line~\ref{alg:ov:admission}).
 The estimate is based on the duration history \(\data\), which \(\ourtool\) updates with the measured execution time of each executed stage (lines~\ref{alg:ov:execute}--\ref{alg:ov:record}).
 For the first capture, \(\Admit\) allows all optional stages to execute so that \(\ourtool\) can collect the initial duration measurements.
 This decision is consistent with Samsung's pre-release validation, which requires a single capture to complete within the Capture Timeout even when all optional stages are executed (Section~\ref{sec:release-process}).
