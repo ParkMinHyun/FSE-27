@@ -20,8 +20,8 @@
   \AsyncDraft \Comment{When the draft worker dequeues the sequence} \label{alg:ov:async}\label{alg:ov:enqueue}\label{alg:ov:queue-update}
     \For{each stage $\stage\in\stages$ in order} \label{alg:ov:stages}
       \If{$(\stage=\stage_m)\lor\Call{\Admit}{\data,\stage,\deadline_i}$} \label{alg:ov:admission}
-        \State $\stageTime_i\gets\textsf{Execute}(\stage)$ \label{alg:ov:execute}
-        \State $\data\gets\data\cup\myset{(\stage,\stageTime_i)}$ \label{alg:ov:record}
+        \State $\stageTime_i(\stage)\gets\textsf{Execute}(\stage)$ \label{alg:ov:execute}
+        \State $\data\gets\data\cup\myset{(\stage,\stageTime_i(\stage))}$ \label{alg:ov:record}
       \EndIf
     \EndFor
     \State $\draft_i\gets\textsf{CompleteDraftSequence}(i)$ \label{alg:ov:complete}

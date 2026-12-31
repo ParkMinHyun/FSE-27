@@ -9,37 +9,43 @@
 \newcommand{\baseDuration}{base duration}
 \newcommand{\conditionFactor}{condition factor}
 \newcommand{\durationHistory}{duration history}
+\newcommand{\overrunFactor}{overrun factor}
 \newcommand{\residualFactor}{residual factor}
 \newcommand{\stageOverrun}{stage overrun}
 
 % --- Algorithms and mathematical notation ---
 \newcommand{\myset}[1]{\{ #1 \}}
 \newcommand{\stages}{{\it Stages}}
-\newcommand{\stageTime}{t}
-\newcommand{\sequenceTime}{T}
 \newcommand{\multiframe}{{\it M}}
 \newcommand{\singleframe}{{\it S}}
 \newcommand{\data}{{\it D}}
 
 \newcommand{\draft}{\mathit{draft}}
 \newcommand{\deadline}{\mathit{deadline}}
-\newcommand{\budget}{\mathit{budget}}
+\newcommand{\budget}{\mathit{RT}}
 \newcommand{\delay}{\mathit{delay}}
 \newcommand{\timeoutDuration}{\eta_{\mathrm{timeout}}}
 \newcommand{\Now}{\textsf{Now}()}
 
 \newcommand{\stage}{{\it s}}
-\newcommand{\stageEstimate}{\hat{\stageTime}}
+\newcommand{\baseDurationSymbol}{b}
+\newcommand{\conditionFactorSymbol}{c}
+\newcommand{\stageTime}{a}
+\newcommand{\stageEstimate}{t}
 \newcommand{\sequence}{S}
-\newcommand{\sequenceEstimate}{\hat{\sequenceTime}}
+\newcommand{\sequenceEstimate}{\mathit{ET}}
+\newcommand{\upperEstimate}{\mathit{UT}}
 
-\newcommand{\residual}{\phi}
+\newcommand{\executedStageIndices}{E}
+\newcommand{\overrunFactorSymbol}{\phi}
+\newcommand{\overrunHistory}{\mathcal{H}}
+\newcommand{\historyWeight}{w}
 \newcommand{\quantileLevel}{\tau}
 \newcommand{\effectiveSampleSize}{n_{\mathrm{eff}}}
-\newcommand{\upperEstimate}{\hat{U}}
+\newcommand{\weightedQuantile}{\operatorname{WeightedQuantile}}
 
-\newcommand{\backlog}{\hat{B}}
-\newcommand{\reserve}{\hat{R}}
+\newcommand{\backlog}{B}
+\newcommand{\reserve}{R}
 \newcommand{\margin}{\mathit{margin}}
 
 % --- Paragraph formatting ---
