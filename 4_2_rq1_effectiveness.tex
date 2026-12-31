@@ -3,28 +3,28 @@
 
 \input{tables/tab_rq1_end_to_end_summary.tex}
 
-Table~\ref{tab:rq1_controller_behavior} shows that $\ourtool$ completed all 280 runs without Capture Timeout, whereas Baseline completed only 175 (97 on the S26 Ultra and 78 on the S26) and timed out even under the lightest capture condition (12MP normal).
+Table~\ref{tab:rq1_controller_behavior} shows that \ourtool completed all 280 runs without Capture Timeout, whereas Baseline completed only 175 (97 on the S26 Ultra and 78 on the S26) and timed out even under the lightest capture condition (12MP normal).
 Baseline timed out only in runs starting below the thermal guard's level-4 cutoff, where the guard keeps both optional stages, and completed every run starting at or above the cutoff because the guard excludes them.
 Lowering the cutoff could not prevent these timeouts without excluding both optional stages at every overheat level, because they occurred even in runs starting at overheat level~0.
-These results show that runtime control can enable \lmfc{} under parallel capture while meeting Capture Timeout deadlines across all evaluated settings.
+These results show that runtime control can enable \LMFC under parallel capture while meeting Capture Timeout deadlines across all evaluated settings.
 
-To meet these deadlines, $\ourtool$ gave up \(M\) more often than \(S\) but still executed both stages in every setting.
-This is because $\Admit$ decides on \(M\) first, and skipping \(M\) alone can leave enough timeout budget for \(S\) as well as mandatory encoding and saving.
+To meet these deadlines, \ourtool gave up \(M\) more often than \(S\) but still executed both stages in every setting.
+This is because \Admit decides on \(M\) first, and skipping \(M\) alone can leave enough timeout budget for \(S\) as well as mandatory encoding and saving.
 Overall, \(S\) executed on 83.8\% of planned captures on the S26 Ultra and 81.8\% on the S26, whereas \(M\) executed on 60.2\% and 71.2\%, respectively.
 Notably, in settings starting at or above the cutoff, \(M\) still executed on 16.0--64.0\% of captures and \(S\) on 26.0--95.7\%, compared with 0.0\% for both under Baseline.
-Moreover, in the first five captures of each run, $\ourtool$ executed \(M\) at least 4.5 times and \(S\) at least 4.6 times on average in every setting.
-These results indicate that $\ourtool$ executed optional stages even in settings where the static thermal guard would skip them from the first capture.
+Moreover, in the first five captures of each run, \ourtool executed \(M\) at least 4.5 times and \(S\) at least 4.6 times on average in every setting.
+These results indicate that \ourtool executed optional stages even in settings where the static thermal guard would skip them from the first capture.
 
-$\Pacing$ intervened selectively to support this deadline safety and optional-stage execution, without needlessly sacrificing capture responsiveness.
-Overall, $\Pacing$ activated on 28.7\% of shot-to-shot transitions on the S26 Ultra and 38.9\% on the S26.
-Moreover, during the first five captures, $\Pacing$ did not activate in any production-default 12MP normal setting starting below the cutoff.
-Interestingly, the heavier capture condition did not always lead to more $\Pacing$.
-For instance, at starting overheat levels~5 and~6, where throttling is strongest, $\Pacing$ activated on 22.1--29.3\% of transitions under CPU stress, compared with 34.1--52.1\% under normal conditions.
-This is because $\Admit$ skipped optional stages more often under CPU stress at these levels, which reduced the draft workload that $\Pacing$ forecasts.
-Although $\Pacing$ added a median delay of 127--567~ms when it activated, the mean shot-to-shot interval in every setting remained at 21--54\% of that estimated with parallel capture disabled.
-These findings show that $\ourtool$ retained the responsiveness benefit of parallel capture by $\Pacing$ only as the draft workload required.
+\Pacing intervened selectively to support this deadline safety and optional-stage execution, without needlessly sacrificing capture responsiveness.
+Overall, \Pacing activated on 28.7\% of shot-to-shot transitions on the S26 Ultra and 38.9\% on the S26.
+Moreover, during the first five captures, \Pacing did not activate in any production-default 12MP normal setting starting below the cutoff.
+Interestingly, the heavier capture condition did not always lead to more \Pacing.
+For instance, at starting overheat levels~5 and~6, where throttling is strongest, \Pacing activated on 22.1--29.3\% of transitions under CPU stress, compared with 34.1--52.1\% under normal conditions.
+This is because \Admit skipped optional stages more often under CPU stress at these levels, which reduced the draft workload that \Pacing forecasts.
+Although \Pacing added a median delay of 127--567~ms when it activated, the mean shot-to-shot interval in every setting remained at 21--54\% of that estimated with parallel capture disabled.
+These findings show that \ourtool retained the responsiveness benefit of parallel capture by \Pacing only as the draft workload required.
 
-The same controller adapted to each device, skipping \(M\) more often on the S26 Ultra and $\Pacing$ more often on the S26 overall.
+The same controller adapted to each device, skipping \(M\) more often on the S26 Ultra and \Pacing more often on the S26 overall.
 This is because, in the 12MP normal settings starting below the cutoff, \(M\) took about 40\% less time on the S26 than on the S26 Ultra, so the draft sequence with \(M\) fit within the remaining timeout budget less often on the S26 Ultra.
-In contrast, without $\Pacing$, the shot-to-shot interval on the Exynos-based S26 was about 19\% shorter than on the S26 Ultra, whereas its draft sequence was only about 11\% shorter, so its draft workload built up faster.
-These results indicate that $\ourtool$ tailors $\Admit$ and $\Pacing$ to each device's draft workload without per-device timing tables.
+In contrast, without \Pacing, the shot-to-shot interval on the Exynos-based S26 was about 19\% shorter than on the S26 Ultra, whereas its draft sequence was only about 11\% shorter, so its draft workload built up faster.
+These results indicate that \ourtool tailors \Admit and \Pacing to each device's draft workload without per-device timing tables.

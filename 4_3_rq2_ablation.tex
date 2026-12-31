@@ -3,32 +3,32 @@
 
 \input{tables/tab_rq2_ablation.tex}
 
-To examine how $\Admit$ and $\Pacing$ contribute to end-to-end effectiveness, we compared four control configurations.
+To examine how \Admit and \Pacing contribute to end-to-end effectiveness, we compared four control configurations.
 Specifically, \emph{No control} disables both components and \emph{Full} enables both, the same configuration as our controller in Table~\ref{tab:rq1_controller_behavior}.
 \emph{Admission only} and \emph{Pacing only} enable only the named component.
 Unlike Baseline, all four configurations bypass the static thermal guard so that \(M\) and \(S\) remain in the draft sequence even at overheat level~4 or higher.
 We evaluated each configuration in three settings starting at the guard's level-4 cutoff (12MP normal on both devices and 24MP CPU stress on the S26 Ultra).
-We chose these settings because \emph{No control} completed no run in any of them, so every completed run can be attributed to $\Admit$, $\Pacing$, or both.
+We chose these settings because \emph{No control} completed no run in any of them, so every completed run can be attributed to \Admit, \Pacing, or both.
 In Table~\ref{tab:rq2_ablation}, the Captures column reports the percentage of the 30 planned captures per run completed on time.
 The other columns are as defined in Table~\ref{tab:rq1_controller_behavior}.
 
 \myparagraph{Limits of Single-Component Control}
 Table~\ref{tab:rq2_ablation} shows that only \emph{Full} completed all planned captures on time in all three settings, even though \emph{Admission only} can skip every optional stage.
 \emph{Admission only} completed 100\% of planned captures on time in the S26 Ultra 12MP setting but 87.3--90.7\% in the other two settings, where Capture Timeout still occurred.
-These timeouts stem from waiting in the draft queue, which consumes timeout budget that $\Admit$ cannot recover.
+These timeouts stem from waiting in the \DraftQueue, which consumes timeout budget that \Admit cannot recover.
 Interestingly, \emph{Admission only} executed \(M\) about as often as \emph{No control}.
 For instance, in the S26 Ultra 12MP setting, it executed \(M\) on 29.3\% of planned captures, compared with 29.0\% under \emph{No control}.
 This is because both configurations executed \(M\) until the timeout budget ran short.
 \emph{No control} then timed out, whereas \emph{Admission only} disabled \(M\) for the rest of the run.
 
-\emph{Pacing only} activated $\Pacing$ on 44.7--58.4\% of transitions yet completed at most one of ten runs in any setting.
+\emph{Pacing only} activated \Pacing on 44.7--58.4\% of transitions yet completed at most one of ten runs in any setting.
 Its on-time completion rate was \mbox{28.0--61.3\%}, compared with \mbox{24.3--42.3\%} for \emph{No control}.
-This outcome reflects the supporting role of $\Pacing$, which limits its delay to preserve capture responsiveness and leaves workload reduction to $\Admit$.
+This outcome reflects the supporting role of \Pacing, which limits its delay to preserve capture responsiveness and leaves workload reduction to \Admit.
 
 \myparagraph{Coordinated Control}
 \emph{Full} executed both \(M\) and \(S\) more often than \emph{Admission only} in every setting, executing \(M\) 1.3--2.0 times as often.
-Since $\Pacing$ reduces the time that captures wait in the draft queue, $\Admit$ retains more timeout budget for optional stages.
+Since \Pacing reduces the time that captures wait in the \DraftQueue, \Admit retains more timeout budget for optional stages.
 However, this additional execution came with a responsiveness cost.
-\emph{Full} activated $\Pacing$ on 37.9--53.1\% of transitions, with median delays of 297--437~ms.
+\emph{Full} activated \Pacing on 37.9--53.1\% of transitions, with median delays of 297--437~ms.
 These medians were 16--21\% of the corresponding estimated shot-to-shot intervals with parallel capture disabled.
-Overall, these results indicate that $\Admit$ contributes most of the deadline safety, whereas $\Pacing$ enables the controller to complete every capture on time and to execute optional stages more often than $\Admit$ alone.
+Overall, these results indicate that \Admit contributes most of the deadline safety, whereas \Pacing enables the controller to complete every capture on time and to execute optional stages more often than \Admit alone.

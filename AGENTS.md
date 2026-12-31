@@ -42,6 +42,8 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 - Before broad rewrites, inspect the relevant section files and preserve the author's intended argument.
 - Before providing manuscript feedback or proposed revisions, self-review the surrounding text and section boundaries for causal continuity, repetition, terminology, and alignment with the author's intended argument. Present only the reviewed recommendation.
 - Prefer small, reviewable edits over sweeping rewrites.
+- Start macros for recurring prose terms with an uppercase letter (e.g., `\ParallelCapture` and `\BaseDuration`) and their mathematical counterparts with a lowercase letter (e.g., `\baseDuration`).
+- End only prose term definitions with `\xspace` and use them without empty braces in running text. Keep a delimiter before a suffix, as in `\DraftSequence{}s`. Write `\ourtool`, `\Pacing`, and `\Admit` directly in prose and captions without math delimiters.
 - For writing tasks, summarize what changed and name the edited files.
 - Explain manuscript edits in Korean, including the before/after meaning and the reason for the change.
 - Prefer topic sentences that state a paragraph's purpose or main point before introducing symbols and procedural details.
@@ -80,6 +82,6 @@ This repository is a LaTeX paper project for the FSE 2027 Industry Papers track 
 - The configured draft-stage sequence remains unchanged during continuous capture. Mode, filter, and watermark settings that alter it can change only after all draft sequences in the draft queue have completed.
 - Runtime admission may skip configured optional stages. Distinguish the configured stage sequence from the stages actually executed.
 - The draft pipeline supports multiple kinds of multi-frame composition. Portrait is the initial application, not an architectural restriction. Implementation or integration alone does not establish commercial release status.
-- `MFC` denotes multi-frame composition in post-processing. The lightweight version that this work enables in the draft sequence is `L-MFC` (stage symbol \(M\)). Define it at its first use in the introduction and again in Section 2.2, where its relation to MFC is explained, and spell it out in the abstract. Write `\lmfc{}` in running text so that the hyphen cannot break across lines.
+- `MFC` denotes multi-frame composition in post-processing. The lightweight version that this work enables in the draft sequence is `L-MFC` (stage symbol \(M\)). Define it at its first use in the introduction and again in Section 2.2, where its relation to MFC is explained, and spell it out in the abstract. Write `\LMFC` in running text so that the hyphen cannot break across lines.
 - The timeout clock starts at request acceptance, so waiting in the draft queue consumes timeout budget. One draft worker executes sequences in capture order; accepted captures cannot be rejected, and running native stages cannot be preempted.
 - Pacing delays delivery of `captureAvailable` and the next capture opportunity; current draft processing proceeds independently of that callback delay. Admission-disabled optional groups remain disabled until the draft queue drains.

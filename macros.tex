@@ -1,10 +1,38 @@
 % --- Names and terminology ---
-\newcommand{\ourtool}{{\textsc{DraCo}}}
-\newcommand{\Admit}{{\sf{Admission}}}
-\newcommand{\Pacing}{{\sf{Pacing}}}
-\newcommand{\lmfc}{\mbox{L-MFC}} % lightweight multi-frame composition.
-\newcommand{\captureTimeout}{Capture Timeout}
-\newcommand{\captureAvailable}{\texttt{captureAvailable}}
+\newcommand{\ourtool}{\mbox{\textsc{DraCo}}\xspace}
+\newcommand{\Admit}{\mbox{\textsf{Admission}}\xspace}
+\newcommand{\Pacing}{\mbox{\textsf{Pacing}}\xspace}
+
+% --- Capture workflow ---
+\newcommand{\CaptureRequest}{capture request\xspace}
+\newcommand{\ConsecutiveCaptures}{consecutive captures\xspace}
+\newcommand{\ParallelCapture}{parallel capture\xspace}
+\newcommand{\ShotToShotInterval}{shot-to-shot interval\xspace}
+\newcommand{\CaptureAvailable}{\texttt{captureAvailable}\xspace}
+\newcommand{\DraftSequence}{draft sequence\xspace}
+\newcommand{\DraftWorker}{draft worker\xspace}
+\newcommand{\DraftQueue}{draft queue\xspace}
+\newcommand{\OptionalStage}{optional stage\xspace}
+\newcommand{\DraftImage}{draft image\xspace}
+\newcommand{\FinalImage}{final image\xspace}
+\newcommand{\PostProcessing}{post-processing\xspace}
+\newcommand{\MultiFrameComposition}{multi-frame composition\xspace}
+\newcommand{\MFC}{MFC\xspace}
+\newcommand{\LMFC}{\mbox{L-\MFC}\xspace} % lightweight multi-frame composition.
+
+% --- Capture deadlines and thermal control ---
+\newcommand{\CaptureTimeout}{Capture Timeout\xspace}
+\newcommand{\TimeoutClock}{timeout clock\xspace}
+\newcommand{\TimeoutBudget}{timeout budget\xspace}
+\newcommand{\ThermalGuard}{thermal guard\xspace}
+\newcommand{\OverheatLevel}{overheat level\xspace}
+
+% --- Capture conditions ---
+\newcommand{\PortraitMode}{Portrait mode\xspace}
+\newcommand{\DraftConfiguration}{draft configuration\xspace}
+\newcommand{\CaptureResolution}{capture resolution\xspace}
+\newcommand{\CPULoadCondition}{CPU load condition\xspace}
+\newcommand{\CPUStress}{CPU stress\xspace}
 
 % --- Algorithms and mathematical notation ---
 \newcommand{\myset}[1]{\{ #1 \}}
@@ -17,18 +45,18 @@
 \newcommand{\deadline}{\mathit{deadline}}
 \newcommand{\budget}{\mathit{RT}}
 \newcommand{\delay}{\mathit{delay}}
-\newcommand{\Timeout}{timeout duration}
+\newcommand{\Timeout}{timeout duration\xspace}
 \newcommand{\timeout}{\eta_{\mathrm{timeout}}}
 \newcommand{\Now}{\textsf{Now}()}
 
 % --- Execution time estimation ---
-\newcommand{\DurationHistory}{duration history}
+\newcommand{\DurationHistory}{duration history\xspace}
 \newcommand{\durationHistory}{{\it D}}
 
-\newcommand{\BaseDuration}{base duration}
+\newcommand{\BaseDuration}{base duration\xspace}
 \newcommand{\baseDuration}{b}
 
-\newcommand{\ConditionFactor}{condition factor}
+\newcommand{\ConditionFactor}{condition factor\xspace}
 \newcommand{\conditionFactor}{c}
 
 \newcommand{\stageTime}{a}
@@ -40,10 +68,10 @@
 % --- Execution-time overruns ---
 \newcommand{\executedStages}{E} % E_{i,j} contains the indices k of the executed stages.
 
-\newcommand{\OverrunFactor}{overrun factor}
+\newcommand{\OverrunFactor}{overrun factor\xspace}
 \newcommand{\overrunFactor}{\phi}
 
-\newcommand{\WeightedHistory}{weighted history}
+\newcommand{\WeightedHistory}{weighted history\xspace}
 \newcommand{\weightedHistory}{\mathcal{H}}
 
 \newcommand{\weight}{w}
@@ -51,15 +79,18 @@
 \newcommand{\neff}{n_{\mathrm{eff}}}
 
 % --- Pacing ---
-\newcommand{\Backlog}{backlog}
+\newcommand{\Backlog}{backlog\xspace}
 \newcommand{\backlog}{B}
 
-\newcommand{\Reserve}{reserve}
+\newcommand{\Reserve}{reserve\xspace}
 \newcommand{\reserve}{R}
 
 \newcommand{\margin}{\mathit{margin}}
 
 % --- Paragraph formatting ---
+\ExplSyntaxOn
+\cs_new_eq:NN \termTitle \text_titlecase_all:n
+\ExplSyntaxOff
 \newcommand{\myparagraph}[1]{\paragraph{\normalfont\bfseries #1}}
 
 % --- Table layout ---

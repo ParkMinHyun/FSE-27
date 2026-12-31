@@ -1,5 +1,5 @@
 \begin{algorithm}[t]
-\caption{$\ourtool$}
+\caption{\ourtool}
 \label{alg:overview}
 \footnotesize
 \renewcommand{\algorithmicrequire}{\textbf{Input:}}
@@ -10,14 +10,14 @@
 \algtext*{EndIf}\algtext*{EndFor}\algtext*{EndAsyncDraft}
 \begin{algorithmic}[1]
 \Require Shutter inputs for captures $1,\ldots,N$
-\Ensure Draft images $\draft_1,\ldots,\draft_N$
+\Ensure \MakeTitlecase{\DraftImage{}s} $\draft_1,\ldots,\draft_N$
 \State $\stages\gets\myset{\stage_1,\ldots,\stage_m},\quad \durationHistory\gets\emptyset$ \label{alg:ov:configure}\label{alg:ov:history}
 \State
 \For{$i=1$ \textbf{to} $N$} \label{alg:ov:captures}
   \State $\deadline_i\gets\Now+\timeout$ \Comment{$\timeout=$ fixed \Timeout} \label{alg:ov:timeout}
   \State $\delay_i\gets\Call{\Pacing}{\durationHistory,\deadline_{i-1}}$ \label{alg:ov:pacing}
   \State
-  \AsyncDraft \Comment{When the draft worker dequeues the sequence} \label{alg:ov:async}\label{alg:ov:enqueue}\label{alg:ov:queue-update}
+  \AsyncDraft \Comment{When the \DraftWorker dequeues the sequence} \label{alg:ov:async}\label{alg:ov:enqueue}\label{alg:ov:queue-update}
     \For{each stage $\stage\in\stages$ in order} \label{alg:ov:stages}
       \If{$(\stage=\stage_m)\lor\Call{\Admit}{\durationHistory,\stage,\deadline_i}$} \label{alg:ov:admission}
         \State \textcolor{red}{$\stageTime_i(\stage)\gets\textsf{Execute}(\stage)$} \label{alg:ov:execute}

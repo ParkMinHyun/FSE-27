@@ -5,9 +5,9 @@
   % All views are the same 1:1 frame (1080 bp source);
   % the zoom box keeps the source region x 162--702, y 695--875 bp from the bottom.
   \begin{tabular}{@{}ccc@{}}
-    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (a) Draft image} &
-    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (b) Draft image with \lmfc{}} &
-    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (c) Final image}
+    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (a) \MakeTitlecase{\DraftImage}} &
+    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (b) \MakeTitlecase{\DraftImage} with \LMFC} &
+    \parbox[t]{0.325\columnwidth}{\centering\scriptsize (c) \MakeTitlecase{\FinalImage}}
     \tabularnewline[2pt]
     \begin{tikzpicture}
       \node[inner sep=0, anchor=south west] (im) at (0,0)
@@ -34,6 +34,6 @@
     \includegraphics[width=0.325\columnwidth, trim=162 695 378 205, clip]{figures/fig_draft_final_gap_mfc_light.jpg} &
     \includegraphics[width=0.325\columnwidth, trim=162 695 378 205, clip]{figures/fig_draft_final_gap_final.jpg}
   \end{tabular}
-  \caption{Draft--final visual differences in Portrait mode.}
+  \caption{Draft--final visual differences in \PortraitMode.}
   \label{fig:draft-final-gap}
 \end{figure}
