@@ -6,7 +6,7 @@ Both components use processing-time estimates updated from completed captures.
 
 \Pacing (orange arrows in Figure~\ref{fig:controller-overview}) controls the next capture opportunity by delaying delivery of \CaptureAvailable to the camera application.
 For example, Figure~\ref{fig:controller-overview} shows that \Pacing delivers the signal without delay for capture (i) ($\delay_i=0$), allowing capture (i+1) to be accepted immediately.
-For capture (i+1), however, the estimated draft workload indicates that accepting another capture immediately could increase queueing delays and the risk of a \CaptureTimeout.
+For capture (i+1), however, the estimated \DraftWorkload indicates that accepting another capture immediately could increase queueing delays and the risk of a \CaptureTimeout.
 \Pacing therefore delays the signal by $\delay_{i+1}$, allowing the \DraftWorker to process \textcolor{red}{more of the} pending work before capture (i+2) is accepted.
 
 \Admit (blue arrows and dots in Figure~\ref{fig:controller-overview}) decides whether to execute each \OptionalStage by comparing the capture's remaining \TimeoutBudget with the estimated time needed to complete the remaining \DraftSequence, including mandatory encoding and saving.
@@ -15,7 +15,7 @@ In contrast, capture $i+2$ still experiences queueing delays despite the earlier
 \Admit therefore skips $\multiframe$ but retains $\singleframe$, allowing the \DraftSequence to complete before its deadline.
 
 After each \DraftSequence completes, \ourtool updates its processing-time estimates using the measured durations.
-Both components use these updated estimates in subsequent decisions, enabling \Pacing to limit queue growth and \Admit to retain optional processing whenever the remaining \TimeoutBudget permits.
+Both components use these updated estimates in subsequent decisions, enabling \Pacing to limit \QueueGrowth and \Admit to retain optional processing whenever the remaining \TimeoutBudget permits.
 
 \iffalse
 Figure~\ref{fig:controller-overview} illustrates how the \emph{Budget-Aware Draft Controller} coordinates two controls.

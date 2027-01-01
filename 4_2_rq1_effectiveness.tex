@@ -20,11 +20,11 @@ Overall, \Pacing activated on 28.7\% of shot-to-shot transitions on the S26 Ultr
 Moreover, during the first five captures, \Pacing did not activate in any production-default 12MP normal setting starting below the cutoff.
 Interestingly, the heavier capture condition did not always lead to more \Pacing.
 For instance, at starting overheat levels~5 and~6, where throttling is strongest, \Pacing activated on 22.1--29.3\% of transitions under CPU stress, compared with 34.1--52.1\% under normal conditions.
-This is because \Admit skipped optional stages more often under CPU stress at these levels, which reduced the draft workload that \Pacing forecasts.
+This is because \Admit skipped optional stages more often under CPU stress at these levels, which reduced the \DraftWorkload that \Pacing forecasts.
 Although \Pacing added a median delay of 127--567~ms when it activated, the mean shot-to-shot interval in every setting remained at 21--54\% of that estimated with parallel capture disabled.
-These findings show that \ourtool retained the responsiveness benefit of parallel capture by \Pacing only as the draft workload required.
+These findings show that \ourtool retained the responsiveness benefit of parallel capture by \Pacing only as the \DraftWorkload required.
 
 The same controller adapted to each device, skipping \(M\) more often on the S26 Ultra and \Pacing more often on the S26 overall.
 This is because, in the 12MP normal settings starting below the cutoff, \(M\) took about 40\% less time on the S26 than on the S26 Ultra, so the draft sequence with \(M\) fit within the remaining timeout budget less often on the S26 Ultra.
-In contrast, without \Pacing, the shot-to-shot interval on the Exynos-based S26 was about 19\% shorter than on the S26 Ultra, whereas its draft sequence was only about 11\% shorter, so its draft workload built up faster.
-These results indicate that \ourtool tailors \Admit and \Pacing to each device's draft workload without per-device timing tables.
+In contrast, without \Pacing, the shot-to-shot interval on the Exynos-based S26 was about 19\% shorter than on the S26 Ultra, whereas its draft sequence was only about 11\% shorter, so its \DraftWorkload built up faster.
+These results indicate that \ourtool tailors \Admit and \Pacing to each device's \DraftWorkload without per-device timing tables.

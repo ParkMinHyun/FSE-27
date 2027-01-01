@@ -5,9 +5,9 @@ To improve draft image quality, Samsung deployed optional image-processing stage
 The existing static thermal guard omits these optional stages at or above a cutoff to prevent Capture Timeout crashes that block release.
 However, under parallel capture, added composition work increased queueing delays at the single draft worker while timeout clocks continued to run, causing timeouts even in runs starting below the cutoff.
 Timeout onset also varied with resolution, draft configuration, and CPU load condition.
-The static cutoff therefore cannot account for differences in draft workload and remaining timeout budgets.
+The static cutoff therefore cannot account for differences in \DraftWorkload and remaining timeout budgets.
 Instead, our controller admits an optional stage only when an empirical upper duration estimate for the remaining sequence fits within the capture's remaining budget.
-It also delays the next capture opportunity when projected draft workload threatens the latest queued capture's deadline, limiting backlog growth.
+It also delays the next capture opportunity when projected \DraftWorkload threatens the latest queued capture's deadline, limiting backlog growth.
 Experimental results across 28 settings on two commercial devices show that, with the guard bypassed, all 280 controller runs completed without timeout.
 Only coordinated control completed every ablation run, executing lightweight multi-frame composition up to 2.0 times as often as admission alone.
 The controller is undergoing pre-release validation for a forthcoming Galaxy flagship line.

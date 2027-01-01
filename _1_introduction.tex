@@ -30,7 +30,7 @@ Admitted optional work increases the backlog that pacing must accommodate, while
 In this paper, we present the Budget-Aware Draft Controller, which coordinates these two controls to enable \LMFC in the draft sequence within per-capture deadlines.
 A major challenge is deciding how much time to reserve for draft work: too little risks a Capture Timeout, whereas too much needlessly suppresses optional processing or prolongs shot-to-shot intervals.
 To address this, \emph{Remaining-Sequence Admission} uses recent duration residuals to calibrate an empirical upper estimate for the entire remaining draft sequence and admits an optional stage when this estimate fits within the capture's remaining timeout budget.
-\emph{Capture-Availability Pacing} delays the next capture opportunity when projected draft workload exceeds the remaining timeout budget of the most recently enqueued capture.
+\emph{Capture-Availability Pacing} delays the next capture opportunity when projected \DraftWorkload exceeds the remaining timeout budget of the most recently enqueued capture.
 Both use duration estimates updated online from measurements in the current camera session, without per-device timing tables.
 
 Experimental results across 28 settings spanning two devices, two capture conditions, and seven starting overheat levels show that, with the guard bypassed, the controller completed all 280 runs without Capture Timeout, whereas uncontrolled execution of all optional stages timed out in 225 runs.
@@ -44,5 +44,5 @@ We summarize our contributions below:
 \begin{itemize}[leftmargin=1.2em]
   \item We characterize how serialized draft execution under parallel capture creates a cross-capture deadline problem for \LMFC, and why a static thermal cutoff cannot determine per-capture deadline safety.
   \item We present the Budget-Aware Draft Controller, which coordinates remaining-sequence admission with capture-availability pacing. To our knowledge, this is the first work to combine these controls in production camera software under a hard per-capture deadline.
-  \item We evaluate the controller on two commercial devices, examining end-to-end effectiveness, component contribution, admission decision quality, and pacing under queue pressure.
+  \item We evaluate the controller on two commercial devices, examining end-to-end effectiveness, component contribution, admission decision quality, and pacing under \QueuePressure.
 \end{itemize}

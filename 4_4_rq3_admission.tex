@@ -2,7 +2,7 @@
 \label{sec:rq3}
 
 To assess admission decision quality, we audited 3{,}746 decisions on the S26 Ultra in the 12MP normal and 24MP CPU stress capture conditions under an always-admit configuration, pooling all starting overheat levels.
-In this configuration, optional stages executed with the watchdog suppressed, and admission decisions were recorded but not enforced.
+In this configuration, optional stages executed with the \Watchdog suppressed, and admission decisions were recorded but not enforced.
 Each decision was thus scored against its realized outcome, with a case counted as feasible if its remaining sequence completed within the remaining timeout budget at that decision, and as unsafe otherwise.
 
 \myparagraph{Decision Accuracy}
@@ -23,6 +23,6 @@ These latency increases were not captured by the decision-time estimates, which 
 \myparagraph{Safeguard Replay}
 To examine how the controller would have handled the five unsafe admits under runtime enforcement, we replayed their traces using the recorded stage durations, budgets, upper estimates, and admission decisions.
 The replay identified a safeguard response for all five.
-For M1 and M2, stage durations exceeded watchdog budgets (1{,}460 vs.\ 1{,}202~ms and 1{,}648 vs.\ 889~ms, respectively), so the replayed watchdog triggered fallback before the stages returned.
+For M1 and M2, stage durations exceeded \Watchdog budgets (1{,}460 vs.\ 1{,}202~ms and 1{,}648 vs.\ 889~ms, respectively), so the replayed \Watchdog triggered \Fallback before the stages returned.
 For M3, the controller recommended skipping the later \(S\) stage in the same capture, and without that stage the replayed sequence fit within the remaining timeout budget.
 For S1 and S2, it recommended skipping the earlier \(M\) stage in the same capture, and without that stage the replayed budget at the \(S\) decision covered the remaining sequence.

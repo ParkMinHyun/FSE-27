@@ -13,6 +13,7 @@
 \newcommand{\DraftWorker}{draft worker\xspace}
 \newcommand{\DraftQueue}{draft queue\xspace}
 \newcommand{\OptionalStage}{optional stage\xspace}
+\newcommand{\MandatoryFinalStage}{mandatory final stage\xspace}
 \newcommand{\DraftImage}{draft image\xspace}
 \newcommand{\FinalImage}{final image\xspace}
 \newcommand{\PostProcessing}{post-processing\xspace}
@@ -25,6 +26,7 @@
 \newcommand{\TimeoutClock}{timeout clock\xspace}
 \newcommand{\TimeoutBudget}{timeout budget\xspace}
 \newcommand{\ThermalGuard}{thermal guard\xspace}
+\newcommand{\ThermalThrottling}{thermal throttling\xspace}
 \newcommand{\OverheatLevel}{overheat level\xspace}
 
 % --- Capture conditions ---
@@ -43,6 +45,7 @@
 
 \newcommand{\draft}{\mathit{draft}}
 \newcommand{\deadline}{\mathit{deadline}}
+\newcommand{\RemainingTime}{remaining time\xspace}
 \newcommand{\budget}{\mathit{RT}}
 \newcommand{\delay}{\mathit{delay}}
 \newcommand{\Timeout}{timeout duration\xspace}
@@ -59,10 +62,17 @@
 \newcommand{\ConditionFactor}{condition factor\xspace}
 \newcommand{\conditionFactor}{c}
 
+\newcommand{\ExecutionTime}{execution time\xspace}
 \newcommand{\stageTime}{a}
+
+\newcommand{\StageEstimate}{stage estimate\xspace}
 \newcommand{\stageEstimate}{t}
+
 \newcommand{\sequence}{S}
+\newcommand{\SequenceEstimate}{sequence estimate\xspace}
 \newcommand{\sequenceEstimate}{\mathit{ET}}
+
+\newcommand{\UpperEstimate}{upper time estimate\xspace}
 \newcommand{\upperEstimate}{\mathit{UT}}
 
 % --- Execution-time overruns ---
@@ -75,15 +85,32 @@
 \newcommand{\weightedHistory}{\mathcal{H}}
 
 \newcommand{\weight}{w}
+
+\newcommand{\DecayFactor}{decay factor\xspace}
+
 \newcommand{\quantileLevel}{\tau}
+\newcommand{\WeightedQuantile}{weighted $\quantileLevel$-quantile\xspace}
+
+\newcommand{\EffectiveSampleSize}{effective sample size\xspace}
 \newcommand{\neff}{n_{\mathrm{eff}}}
 
+% --- Fallback ---
+\newcommand{\Watchdog}{watchdog\xspace}
+\newcommand{\Fallback}{fallback\xspace}
+
 % --- Pacing ---
+\newcommand{\DraftWorkload}{draft workload\xspace}
+\newcommand{\QueuePressure}{queue pressure\xspace}
+\newcommand{\QueueGrowth}{queue growth\xspace}
+
 \newcommand{\Backlog}{backlog\xspace}
 \newcommand{\backlog}{B}
 
 \newcommand{\Reserve}{reserve\xspace}
 \newcommand{\reserve}{R}
+
+\newcommand{\ProjectedWorkload}{projected workload\xspace}
+\newcommand{\projectedWorkload}{\backlog+2\reserve}
 
 \newcommand{\margin}{\mathit{margin}}
 
