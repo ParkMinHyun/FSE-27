@@ -174,7 +174,8 @@ Otherwise, \Pacing estimates the \DraftWorkload that would result if the camera 
 To decide whether to delay the signal, \Pacing compares this workload with the \RemainingTime until the deadline of the most recently enqueued capture.
 
 \myparagraph{\bf \termTitle{\DraftWorkload} Estimation}
-To produce the \DraftImage for capture $i+1$, the \DraftWorker must finish processing the captures preceding $i$ and then process captures $i$ and $i+1$ in order.
+The \TimeoutBudget for capture $i+1$ must cover both the time spent waiting for earlier captures to complete and the \ExecutionTime of its own \DraftSequence.
+\Pacing therefore estimates the time required to finish processing the captures preceding $i$ and then process captures $i$ and $i+1$ in order.
 
 Like \Admit, \Pacing uses the \StageEstimate{}s derived from the \DurationHistory $\durationHistory$.
 When \Pacing computes $\delay_i$, these estimates reflect measurements through the most recently completed \DraftSequence.
@@ -211,11 +212,14 @@ Using the full \SequenceEstimate preserves this reduction in the \Reserve for ea
 
 \myparagraph{\bf Pacing Decision}
 To assess \QueuePressure, \Pacing compares the \ProjectedWorkload $\projectedWorkload$ with the \RemainingTime of the most recently enqueued capture.
+The \DraftWorker must complete all enqueued \DraftSequence{}s by that capture's deadline, while captures $i$ and $i+1$ each receive their own deadline upon acceptance.
 Under \ParallelCapture, the camera may accept capture $i$ before it enqueues the \DraftSequence for capture $i-1$.
 In this case, the threshold may be $\budget_{i-2}$ or $\budget_{i-3}$, even though the \Backlog already includes the work for capture $i-1$.
 
 In Figure~\ref{fig:pacing-workload}, the most recently enqueued capture is $i-1$.
-The \DraftWorker must complete all enqueued \DraftSequence{}s by $\deadline_{i-1}$, while captures $i$ and $i+1$ each receive their own deadline upon acceptance.
+The \RemainingTime $\budget_{i-1}$ is sufficient to cover the \Backlog and the \Reserve for capture $i$.
+However, the \ProjectedWorkload $\projectedWorkload$, which also includes the \Reserve for capture $i+1$, exceeds $\budget_{i-1}$.
+\Pacing therefore delays delivery of \CaptureAvailable for capture~$i$.
 
 \input{figures/fig_pacing_projected_workload.tex}
 
