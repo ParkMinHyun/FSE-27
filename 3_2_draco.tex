@@ -250,14 +250,14 @@ The excess of 200~ms yields an initial delay of 100~ms ($=200/2$), which is belo
 Thus, \Pacing returns a final delay of $\delay_i=100$~ms, and the camera waits for this interval before forwarding \CaptureAvailable for capture $i$ (line~\ref{alg:ov:wait}).
 
 \myparagraph{\bf Backlog Update}
-Once the first \DraftSequence has completed, \Pacing updates the \Backlog as soon as it determines $\delay_i$, even when $\delay_i=0$.
-This ensures that subsequent pacing decisions account for capture $i$ even before the camera enqueues its \DraftSequence.
-Of the two captures for which \Pacing reserved time, only capture $i$ has been accepted.
+Once the first \DraftSequence has completed, \Pacing updates the \Backlog as soon as it determines $\delay_i$ (line~\ref{alg:ov:pacing}), even when $\delay_i=0$.
+Although the \ProjectedWorkload accounts for both captures $i$ and $i+1$, only capture $i$ has been accepted at this point.
 To prevent the margin included in $\reserve$ from accumulating across captures, \Pacing uses the retained \SequenceEstimate $\sequenceEstimate_i$ for this capture.
+Thus, if the camera accepts capture $i+1$ before enqueuing the \DraftSequence for capture $i$, the \Backlog already includes the estimated work for capture $i$.
 
 Between updates, \Pacing subtracts the elapsed time from $\backlog$, keeping it nonnegative.
-If $\delay_i$ exceeds the previous \Backlog, simply adding $\sequenceEstimate_i$ to $\backlog$ would count part of this delay as time spent processing capture $i$, even though its sequence may not yet have started.
-To avoid underestimating the \Backlog, \Pacing adds $\sequenceEstimate_i$ to the larger of $\backlog$ and $\delay_i$, giving
+The \DraftWorker may spend the entire delay processing earlier captures.
+To avoid counting any part of the delay as time spent processing capture $i$, \Pacing updates the \Backlog as follows:
 \begin{equation*}
     \backlog \gets \max\{\backlog,\delay_i\}+\sequenceEstimate_i.
 \end{equation*}
