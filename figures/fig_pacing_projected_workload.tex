@@ -1,24 +1,6 @@
 \begin{figure}[ht]
   \centering
-  \def\pacingDescription{At the pacing decision for capture i, the backlog covers
-    captures i-5 through i-1. Two reserves cover i and i+1. The time remaining
-    until the deadline of capture i-1 is shown below the queue.}
-  \Description{\pacingDescription}
-  % Keep the labels in sync with the paper on the 960 x 367.08 bp graphic.
-  \setlength{\unitlength}{\dimexpr\columnwidth/960\relax}
-  \begin{picture}(960,367.08)
-    % Use the description in place of the old symbols in the PDF text layer.
-    \put(0,0){%
-      \ifdefined\pdfliteral\pdfliteral direct {/Span << /ActualText (\pacingDescription) >> BDC}\fi
-      \includegraphics[width=\columnwidth]{figures/fig_pacing_projected_workload.pdf}%
-      \ifdefined\pdfliteral\pdfliteral direct {EMC}\fi}
-    \put(389,327){\color{white}\rule{32\unitlength}{40\unitlength}}
-    \put(392,332){\color[HTML]{21466D}\resizebox{!}{24\unitlength}{$\backlog$}}
-    \put(843,327){\color{white}\rule{48\unitlength}{40\unitlength}}
-    \put(846,332){\color[HTML]{005D58}\resizebox{!}{24\unitlength}{$2\reserve$}}
-    \put(615,77){\color[HTML]{F4F0E7}\rule{55\unitlength}{39\unitlength}}
-    \put(619,89){\color[HTML]{62553C}\resizebox{!}{22\unitlength}{$\budget_{i-1}$}}
-  \end{picture}
-  \caption{\Pacing at capture $i$. Here, adding the \Reserve for~\mbox{$i+1$} raises the \ProjectedWorkload above $\budget_{i-1}$.}
+  \includegraphics[width=\columnwidth]{figures/fig_pacing_projected_workload.pdf}
+  \caption{Projected draft workload at the pacing decision.}
   \label{fig:pacing-workload}
 \end{figure}

@@ -162,46 +162,45 @@ The \Watchdog triggers a \Fallback if the \OptionalStage does not complete withi
 For example, if the \RemainingTime for capture 5 is 400~ms and the \UpperEstimate for mandatory encoding and saving is 100~ms, the \Watchdog triggers a \Fallback if $\stage_1$ does not complete within 300~ms ($=400-100$). During \Fallback, \ourtool encodes and saves the preserved original input on a separate thread without waiting for the ongoing \OptionalStage to complete.
 It also skips all \OptionalStage{}s for subsequent \DraftSequence{}s until the \DraftQueue becomes empty, reducing the risk of subsequent captures missing their deadlines.
 
-\iffalse
 \subsubsection{\bf Pacing}
-The goal of the \Pacing procedure is to limit \QueueGrowth while minimizing the delay between \ConsecutiveCaptures (line~\ref{alg:ov:pacing}).
-When the camera accepts requests faster than the \DraftWorker completes \DraftSequence{}s, later captures may spend much of their \TimeoutBudget waiting in the \DraftQueue.
-Even if \Admit skips all \OptionalStage{}s, the \RemainingTime may then be insufficient to complete the \MandatoryFinalStage $\stage_m$.
-By delaying delivery of the \CaptureAvailable signal for capture $i$, \Pacing allows the \DraftWorker to process more of the pending work before the \TimeoutClock for capture $i+1$ starts.
-
-When the signal is ready for delivery, \Pacing returns zero delay if no \DraftSequence has completed or if none is running or waiting.
+\Pacing aims to reduce the risk of a \CaptureTimeout for the next capture $i+1$ while minimizing the delay between \ConsecutiveCaptures (line~\ref{alg:ov:pacing}).
+Even if \Admit skips all \OptionalStage{}s, waiting in the \DraftQueue may leave too little time to complete the \MandatoryFinalStage $\stage_m$.
+To limit \QueueGrowth, \Pacing can delay delivery of the \CaptureAvailable signal for capture $i$, allowing the \DraftWorker to process more of the pending work before the \TimeoutClock for capture $i+1$ starts.
+Once duration estimates are available, \Pacing returns zero delay if no \DraftSequence is running or waiting.
 Otherwise, \Pacing estimates the \DraftWorkload that would result if the camera accepted capture $i+1$ immediately.
-To decide whether to delay the signal, \Pacing compares this workload with the \RemainingTime until the deadline of the most recently enqueued capture.
 
-\myparagraph{\bf \termTitle{\DraftWorkload} Estimation}
+\myparagraph{\bf Workload Estimation}
 The \TimeoutBudget for capture $i+1$ must cover both the time spent waiting for earlier captures to complete and the \ExecutionTime of its own \DraftSequence.
-\Pacing therefore estimates the time required to finish processing the captures preceding $i$ and then process captures $i$ and $i+1$ in order.
+At the pacing decision for capture $i$, the camera has accepted the request but has yet to enqueue its \DraftSequence.
+The \DraftWorker must process this sequence before it can start processing capture $i+1$.
 
-Like \Admit, \Pacing uses the \StageEstimate{}s derived from the \DurationHistory $\durationHistory$.
-When \Pacing computes $\delay_i$, these estimates reflect measurements through the most recently completed \DraftSequence.
-Let $\sequence_i$ denote the subsequence of $\sequence_{i,1}=(\stage_1,\ldots,\stage_m)$ obtained by excluding stages in groups that \Admit has already disabled.
-The \emph{retained \SequenceEstimate} $\sequenceEstimate_i$ is the sum of the estimated \ExecutionTime{}s of these stages, given by
+\Pacing estimates the \ExecutionTime $\stageEstimate_i(\stage_k)$ of each stage $\stage_k$ in the same way as \Admit.
+Since the \DraftSequence for capture $i-1$ may not have completed when \Pacing computes $\delay_i$, these estimates are based on measurements through the most recently completed \DraftSequence.
+
+Let $\sequence_i$ denote the subsequence of $(\stage_1,\ldots,\stage_m)$ obtained by excluding stages in groups that \Admit has already disabled.
+Summing the estimated \ExecutionTime{}s of the stages in $\sequence_i$ gives the \emph{retained \SequenceEstimate}
 \begin{equation*}
     \sequenceEstimate_i = \sum_{\stage_k\in\sequence_i} \stageEstimate_i(\stage_k).
 \end{equation*}
 For example, suppose that the full \SequenceEstimate $\sequenceEstimate_{i,1}$ is 700~ms, of which $\multiframe$ accounts for 300~ms.
 If \Admit has disabled $\multiframe$, the retained \SequenceEstimate is $\sequenceEstimate_i=400$~ms.
 
-Using these estimates, \Pacing computes the two components of the \ProjectedWorkload.
+Using the retained \SequenceEstimate, \Pacing computes two quantities, the \Backlog and the \Reserve per capture.
+
 First, the \emph{\Backlog} $\backlog$ is the estimated time needed to finish processing the captures preceding $i$.
-For example, suppose that the \DraftWorker is processing one \DraftSequence and four others are waiting in the \DraftQueue.
-If each sequence is estimated to take 400~ms and the worker has already spent 200~ms on the first, the \Backlog is $\backlog=5\times400-200=1{,}800$~ms.
+For example, suppose that the \DraftWorker is processing the \DraftSequence for capture $i-5$ and that the four sequences for captures $i-4$ through $i-1$ are waiting in the \DraftQueue.
+If each sequence is estimated to take 400~ms and the worker has already spent 200~ms on capture $i-5$, the \Backlog is $\backlog=5\times400-200=1{,}800$~ms.
 
 Second, \Pacing estimates the additional time needed to process captures $i$ and $i+1$.
 Since both captures share the same stage configuration, \Pacing sets aside the same amount of time, called the \emph{\Reserve} $\reserve$, for each.
-\MakeTitlecase{\ThermalThrottling} may increase \ExecutionTime{}s while the \DraftWorker processes the preceding captures.
+While the \DraftWorker processes the preceding captures, \ThermalThrottling may intensify, increasing the \ExecutionTime{}s of subsequent stages.
 To account for this possibility, \Pacing adds a margin to the retained \SequenceEstimate.
 The resulting \Reserve is
 \begin{equation*}
     \reserve = \sequenceEstimate_i + \margin.
 \end{equation*}
 
-To determine $\margin$, \Pacing computes the \WeightedQuantile of the measured durations of completed \DraftSequence{}s.
+To determine $\margin$, \Pacing computes the \WeightedQuantile of the measured \ExecutionTime{}s of completed \DraftSequence{}s.
 As in \Admit, \Pacing applies a \DecayFactor of $0.9$ to the weights of earlier measurements and determines $\quantileLevel$ from the \EffectiveSampleSize $\neff$.
 If the quantile exceeds the full \SequenceEstimate $\sequenceEstimate_{i,1}$, \Pacing sets $\margin$ to the difference. Otherwise, it sets $\margin$ to zero.
 
@@ -210,58 +209,58 @@ Subtracting the full \SequenceEstimate of 700~ms gives $\margin=100$~ms and $\re
 Had \Pacing subtracted the retained \SequenceEstimate of 400~ms, $\margin$ would have increased to 400~ms, offsetting the entire 300~ms reduction from disabling $\multiframe$.
 Using the full \SequenceEstimate preserves this reduction in the \Reserve for each capture.
 
-\myparagraph{\bf Pacing Decision}
-To assess \QueuePressure, \Pacing compares the \ProjectedWorkload $\projectedWorkload$ with the \RemainingTime of the most recently enqueued capture.
-The \DraftWorker must complete all enqueued \DraftSequence{}s by that capture's deadline, while captures $i$ and $i+1$ each receive their own deadline upon acceptance.
-Under \ParallelCapture, the camera may accept capture $i$ before it enqueues the \DraftSequence for capture $i-1$.
-In this case, the threshold may be $\budget_{i-2}$ or $\budget_{i-3}$, even though the \Backlog already includes the work for capture $i-1$.
+Finally, \Pacing adds the \Reserve for capture $i$ to the \Backlog to estimate how long capture $i+1$ would wait for the \DraftWorker.
+It then adds the \Reserve for capture $i+1$ to account for the time needed to execute its own \DraftSequence.
+In our example, the \ProjectedWorkload is $\projectedWorkload=1{,}800+2\times500=2{,}800$~ms.
 
-In Figure~\ref{fig:pacing-workload}, the most recently enqueued capture is $i-1$.
-The \RemainingTime $\budget_{i-1}$ is sufficient to cover the \Backlog and the \Reserve for capture $i$.
-However, the \ProjectedWorkload $\projectedWorkload$, which also includes the \Reserve for capture $i+1$, exceeds $\budget_{i-1}$.
-\Pacing therefore delays delivery of \CaptureAvailable for capture~$i$.
+\myparagraph{\bf Pacing Decision}
+Figure~\ref{fig:pacing-workload} illustrates how \Pacing decides whether to delay delivery of \CaptureAvailable for capture $i$.
+\Pacing compares the \ProjectedWorkload $\projectedWorkload$ with the \RemainingTime of the most recently enqueued capture (line~\ref{alg:ov:pacing}).
+In the case shown in Algorithm~\ref{alg:overview}, this capture is $i-1$.
+Since the \DraftWorker processes \DraftSequence{}s in capture order, it must complete the running sequence and all queued sequences within $\budget_{i-1}$ for capture $i-1$ to meet its deadline.
 
 \input{figures/fig_pacing_projected_workload.tex}
 
-The \RemainingTime $\budget_{i-1}$ until $\deadline_{i-1}$ reflects the time already spent preparing the \DraftSequence for capture $i-1$ and waiting in the \DraftQueue.
-Capture $i$ has more time remaining because the camera accepted it later.
-Thus, for the same \ProjectedWorkload, a longer wait for capture $i-1$ can lead to a longer delay for capture $i+1$.
-
+Capture $i+1$ receives a later deadline upon acceptance, so $\budget_{i-1}$ serves as a conservative threshold for assessing \QueuePressure.
 If $\projectedWorkload\leq\budget_{i-1}$, \Pacing returns zero delay.
-Otherwise, \Pacing delays delivery of \CaptureAvailable.
+Otherwise, the excess provides an early indication that queueing may leave capture $i+1$ too little time to complete its \DraftSequence.
+\Pacing then delays delivery of \CaptureAvailable to reduce this waiting time.
+
 Delaying the signal by the entire excess could unnecessarily prolong the \ShotToShotInterval because \Admit may subsequently skip some of the \OptionalStage{}s included in the estimate.
-As an empirical heuristic, we give equal weight to the delay imposed by \Pacing and the potential workload reduction by \Admit.
-Thus, \Pacing computes the initial delay in milliseconds as
+To limit this delay, we use half the excess as an empirical heuristic.
+Rounding up to the nearest millisecond gives the initial delay
 \begin{equation*}
     \delay_i = \left\lceil
     \frac{\max\{0,\projectedWorkload-\budget_{i-1}\}}{2}
     \right\rceil.
 \end{equation*}
-Here, \Pacing rounds half the excess up to the nearest millisecond.
 When the \Backlog is large, even half the excess may offset the benefit of \ParallelCapture.
 \Pacing therefore caps $\delay_i$ at the measured duration of the last completed \DraftSequence, which approximates the \ShotToShotInterval with \ParallelCapture disabled.
 
-Continuing the example, suppose that $\budget_{i-1}=2{,}600$~ms and that the last completed \DraftSequence took 550~ms.
-The \Backlog and the \Reserve for capture $i$ fit within this budget ($1{,}800+500=2{,}300$~ms).
-Adding the \Reserve for capture $i+1$ increases the \ProjectedWorkload to 2,800~ms, exceeding the budget by 200~ms.
-Since half the excess is below the 550~ms cap, the camera waits 100~ms before forwarding \CaptureAvailable (line~\ref{alg:ov:wait}).
+Continuing the previous example, suppose that $\budget_{i-1}=2{,}600$~ms and that the last completed \DraftSequence took 550~ms.
+The \ProjectedWorkload of 2,800~ms exceeds the threshold by 200~ms.
+The initial delay of 100~ms ($=200/2$) is below the 550~ms cap.
+Thus, the camera waits 100~ms before forwarding \CaptureAvailable for capture $i$ (line~\ref{alg:ov:wait}).
+
+Under \ParallelCapture, \Pacing may compute $\delay_i$ before the camera enqueues the \DraftSequence for capture $i-1$.
+In this case, \Pacing uses the \RemainingTime of the most recently enqueued capture (e.g., $\budget_{i-2}$ or $\budget_{i-3}$) in place of $\budget_{i-1}$.
+The \Backlog still includes the work for capture $i-1$.
 
 \myparagraph{\bf Backlog Update}
-The next pacing decision may occur before the camera enqueues the \DraftSequence for capture $i$.
-\Pacing therefore updates the \Backlog as soon as it determines $\delay_i$.
+Once the first \DraftSequence has completed, \Pacing accounts for such pending work by updating the \Backlog as soon as it determines $\delay_i$, even when $\delay_i=0$.
 Of the two captures for which \Pacing reserved time, only capture $i$ has been accepted.
-\Pacing adds the retained \SequenceEstimate for capture $i$ to the larger of $\backlog$ and $\delay_i$, giving
-\begin{equation*}
-    \backlog \gets \max\{\backlog,\delay_i\}+\sequenceEstimate_i.
-\end{equation*}
-Using $\sequenceEstimate_i$ in this update prevents the margin included in $\reserve$ from accumulating across captures.
+To prevent the margin included in $\reserve$ from accumulating across captures, \Pacing uses the retained \SequenceEstimate $\sequenceEstimate_i$ for this capture.
 
 Between updates, \Pacing subtracts the elapsed time from $\backlog$, keeping it nonnegative.
 If $\delay_i$ exceeds the previous \Backlog, simply adding $\sequenceEstimate_i$ to $\backlog$ would count part of this delay as time spent processing capture $i$, even though its sequence may not yet have started.
-Taking the maximum of $\backlog$ and $\delay_i$ avoids this underestimation.
+To avoid underestimating the \Backlog, \Pacing adds $\sequenceEstimate_i$ to the larger of $\backlog$ and $\delay_i$, giving
+\begin{equation*}
+    \backlog \gets \max\{\backlog,\delay_i\}+\sequenceEstimate_i.
+\end{equation*}
 
 In our example, \Pacing updates $\backlog$ to 2,200~ms ($=1{,}800+400$).
 If no \DraftSequence completes during the 100~ms delay, $\backlog$ decreases to 2,100~ms by the time the signal is delivered.
+During these 100~ms, the \DraftWorker continues processing capture $i-5$ while the \TimeoutClock for capture $i+1$ has yet to start.
 
 The estimates used in the \Backlog may become outdated as \ExecutionTime{}s change or \Admit disables \OptionalStage{}s.
 Whenever a \DraftSequence completes (line~\ref{alg:ov:complete}), \Pacing therefore recomputes the \Backlog using the latest retained \SequenceEstimate for each pending capture, giving
@@ -270,4 +269,3 @@ Whenever a \DraftSequence completes (line~\ref{alg:ov:complete}), \Pacing theref
 \end{equation*}
 where $k$ ranges over all captures for which \Pacing has determined a delay but the \DraftWorker has yet to start processing the sequence.
 By disabling \OptionalStage{}s, \Admit can thus reduce both the \Backlog and the \Reserve used in subsequent pacing decisions.
-\fi
